@@ -492,4 +492,138 @@ function App() {
               return (
                 <div key={c.id} className="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800">
                   <div className="flex-1">
-                    <div className="font-bold text-xs"
+                    <div className="font-bold text-xs">{c.name} <span className="text-amber-400">[{c.rarity}]</span></div>
+                    <div className="text-[10px] text-slate-400">Lv.{c.lv} / Cost.{c.cost} / 所持:{owned}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button onClick={() => setEditCards({ ...editCards, [c.id]: Math.max(0, inDeck - 1) })} className="w-7 h-7 bg-slate-800 rounded font-bold">-</button>
+                    <span className="w-5 text-center font-bold text-sm">{inDeck}</span>
+                    <button onClick={() => setEditCards({ ...editCards, [c.id]: Math.min(4, owned, inDeck + 1) })} className="w-7 h-7 bg-sky-600 rounded font-bold">+</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* オンラインロビー */}
+      {screen === 'LOBBY' && (
+        <div className="p-4 max-w-md mx-auto space-y-4">
+          <div className="text-xs bg-slate-900 p-3 rounded-lg border border-slate-800">通信状態: <span className="text-emerald-400 font-bold">{fb.status}</span></div>
+          <button onClick={createRoom} className="w-full py-3.5 rounded-xl bg-sky-600 font-bold">ルームを作成する</button>
+          {roomCode && (
+            <div className="bg-slate-900 p-4 rounded-xl border border-sky-500 text-center space-y-2">
+              <div className="text-xs text-slate-400">ルームコード</div>
+              <div className="text-3xl font-black tracking-widest text-amber-400 select-all">{roomCode}</div>
+              <button onClick={() => { navigator.clipboard?.writeText(roomCode); showToast('コピーしました！'); }} className="bg-slate-800 px-4 py-1.5 rounded-lg text-xs">📋 コピー</button>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <input value={joinInput} onChange={(e) => setJoinInput(e.target.value)} maxLength={6} placeholder="6桁コード入力" className="flex-1 bg-slate-900 border border-slate-700 p-3 rounded-xl uppercase font-bold tracking-widest" />
+            <button onClick={joinRoom} className="bg-emerald-600 px-5 rounded-xl font-bold">参加</button>
+          </div>
+          {lobbyMsg && <div className="text-xs text-amber-300 bg-slate-900 p-3 rounded-lg">{lobbyMsg}</div>}
+        </div>
+      )}
+
+      {/* バトル画面 */}
+      {screen === 'BATTLE' && game && (
+        <div className="p-2 max-w-md mx-auto flex flex-col gap-2">
+          {/* 相手ステータス */}
+          <div className="flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40">
+            <span className="text-xs font-bold text-rose-400">ENEMY</span>
+            <div className="flex gap-3 text-xs font-black">
+              <span>🛡️ {game[oppKey].shields}</span>
+              <span>Lv.{game[oppKey].lv}</span>
+              <span>⚡ {game[oppKey].res}/{game[oppKey].maxRes}</span>
+            </div>
+            <button onClick={() => setScreen('HOME')} className="text-[10px] bg-slate-800 px-2 py-1 rounded">撤退</button>
+          </div>
+
+          {/* 相手シールド攻撃ターゲット */}
+          {selectedAttacker !== null && (
+            <button onClick={() => attackTarget('SHIELD')} className="w-full py-2 bg-rose-600 rounded-lg font-black text-xs animate-pulse">🎯 相手シールドへダイレクトアタック！</button>
+          )}
+
+          {/* 相手フィールド */}
+          <div className="grid grid-cols-3 gap-1.5 min-h-[96px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
+            {game[oppKey].field.map((u, idx) => (
+              <div key={u.uid} onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)} className={`p-1.5 rounded-lg border ${selectedAttacker !== null ? 'border-rose-400 animate-pulse' : 'border-slate-700'} bg-slate-900`}>
+                <div className="h-10"><CardArt art={u.art} color={u.color} /></div>
+                <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
+                <div className="text-[11px] font-black text-rose-400">AP {u.curAp} / HP {u.curHp}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* バトルログ */}
+          <div className="text-center text-[11px] bg-slate-900 py-1.5 px-2 rounded-lg text-sky-300 border border-slate-800">{game.log}</div>
+
+          {/* 自分フィールド */}
+          <div className="grid grid-cols-3 gap-1.5 min-h-[96px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
+            {game[myKey].field.map((u, idx) => (
+              <div key={u.uid} onClick={() => isMyTurn && !u.rested ? setSelectedAttacker(selectedAttacker === idx ? null : idx) : setInspectCard(u)} className={`p-1.5 rounded-lg border ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : 'border-sky-500/40'} ${u.rested ? 'opacity-50' : ''} bg-slate-900`}>
+                <div className="h-10"><CardArt art={u.art} color={u.color} /></div>
+                <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
+                <div className="text-[11px] font-black text-sky-400">AP {u.curAp} / HP {u.curHp}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* 自分大型HUD */}
+          <div className="grid grid-cols-3 gap-2 bg-slate-900 p-2.5 rounded-xl border border-sky-500/50 text-center">
+            <div>
+              <div className="text-[10px] text-slate-400">SHIELD</div>
+              <div className="text-xl font-black text-sky-400">{game[myKey].shields}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-400">LEVEL</div>
+              <div className="text-xl font-black text-amber-400">Lv.{game[myKey].lv}</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-400">RESOURCE</div>
+              <div className="text-xl font-black text-emerald-400">{game[myKey].res}/{game[myKey].maxRes}</div>
+            </div>
+          </div>
+
+          {/* ターン終了ボタン */}
+          <button disabled={!isMyTurn} onClick={endTurn} className={`w-full py-3 rounded-xl font-black ${isMyTurn ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'}`}>
+            {game.winner ? (game.winner === myKey ? '🏆 VICTORY!' : '💀 DEFEAT...') : isMyTurn ? 'ターン終了 ▶' : '相手のターン中...'}
+          </button>
+
+          {/* 手札 */}
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {game[myKey].hand.map((c, idx) => {
+              const canPlay = isMyTurn && c.lv <= game[myKey].lv && c.cost <= game[myKey].res;
+              return (
+                <div key={c.uid} onClick={() => playCard(idx)} className={`min-w-[104px] p-2 rounded-xl border ${canPlay ? 'border-emerald-400 bg-slate-900' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
+                  <div className="flex justify-between text-[10px] font-black mb-1">
+                    <span className="text-amber-400">Lv.{c.lv}</span>
+                    <span className="text-emerald-400">C.{c.cost}</span>
+                  </div>
+                  <div className="h-10"><CardArt art={c.art} color={c.color} /></div>
+                  <div className="text-[10px] font-bold truncate mt-1">{c.name}</div>
+                  <div className="text-[9px] text-slate-400 line-clamp-2 mt-0.5">{c.text}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* カード詳細モーダル */}
+      {inspectCard && (
+        <div onClick={() => setInspectCard(null)} className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+          <div className="bg-slate-900 border border-sky-500 p-5 rounded-2xl max-w-xs w-full space-y-2">
+            <div className="text-lg font-black">{inspectCard.name}</div>
+            <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / Cost.{inspectCard.cost} / {inspectCard.rarity}</div>
+            <p className="text-sm text-slate-200">{inspectCard.text}</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
