@@ -59,7 +59,7 @@ export const CARDS = {
   epyon: { id: 'epyon', name: 'ガンダムエピオン', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。ヒートロッド閃光。' },
   destiny: { id: 'destiny', name: 'デスティニーガンダム', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 9, hp: 8, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。光の翼。' },
 
-  // --- SR / 中堅ユニット ---
+  // --- SR / R 中堅ユニット ---
   deathscythe: { id: 'deathscythe', name: 'ガンダムデスサイズ', type: 'UNIT', color: 'GREEN', rarity: 'SR', lv: 5, cost: 3, ap: 6, hp: 5, art: 'gundam', kw: ['先制'], effect: 'none', text: 'ビームサイズで奇襲をかける。' },
   exia: { id: 'exia', name: 'ガンダムエクシア', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 5, cost: 3, ap: 6, hp: 6, art: 'gundam', kw: ['先制'], effect: 'none', text: 'セブンソードの近接格闘機。' },
   kowloon: { id: 'kowloon', name: 'クーロンガンダム', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 5, cost: 4, ap: 7, hp: 6, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。流派東方不敗。' },
@@ -72,7 +72,7 @@ export const CARDS = {
   gusion: { id: 'gusion', name: 'ガンダムグシオンリベイク', type: 'UNIT', color: 'WHITE', rarity: 'R', lv: 5, cost: 4, ap: 6, hp: 7, art: 'gundam', kw: ['ブロッカー'], effect: 'none', text: '重装甲で前線を支える。' },
   guncannon: { id: 'guncannon', name: 'ガンキャノン', type: 'UNIT', color: 'RED', rarity: 'R', lv: 3, cost: 2, ap: 4, hp: 5, art: 'gundam', kw: [], effect: 'ping1', text: '【配備時】敵1体に1ダメ。' },
 
-  // --- 量産機 & ベース ---
+  // --- N (量産機 & ベース) ---
   zaku2: { id: 'zaku2', name: 'ザクII', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'monoeye', kw: ['ブロッカー'], effect: 'none', text: 'ジオンの主力モビルスーツ。' },
   gm: { id: 'gm', name: 'ジム', type: 'UNIT', color: 'BLUE', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none', text: '連邦の量産型MS。' },
   leo: { id: 'leo', name: 'リーオー', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 2, art: 'monoeye', kw: [], effect: 'none', text: 'OZの標準量産機。' },
@@ -80,13 +80,13 @@ export const CARDS = {
   whitebase: { id: 'whitebase', name: 'ホワイトベース', type: 'BASE', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 6, art: 'base', kw: [], effect: 'none', text: '【配備時】1ドロー。木馬の艦橋。' },
 
   // --- パイロット ---
-  amuro: { id: 'amuro', name: 'アムロ・レイ', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+3/HP+2。' },
-  heero: { id: 'heero', name: 'ヒイロ・ユイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 1, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+4/HP+1。' },
-  kira: { id: 'kira', name: 'キラ・ヤマト', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: '2', cost: 1, ap: 2, hp: 3, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+2/HP+3。' },
-  setsuna: { id: 'setsuna', name: '刹那・F・セイエイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+3/HP+2。' },
-  mikazuki: { id: 'mikazuki', name: '三日月・オーガス', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+4/HP+2。' },
-  banagher: { id: 'banagher', name: 'バナージ・リンクス', type: 'PILOT', color: 'WHITE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 4, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+2/HP+4。' },
-  char: { id: 'char', name: 'シャア・アズナブル', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], effect: 'none', text: '味方ユニット1体のAP+3/HP+3。' },
+  amuro: { id: 'amuro', name: 'アムロ・レイ', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+3/HP+2)＆即行動可能！' },
+  heero: { id: 'heero', name: 'ヒイロ・ユイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 1, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+4/HP+1)＆即行動可能！' },
+  kira: { id: 'kira', name: 'キラ・ヤマト', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 3, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+2/HP+3)＆即行動可能！' },
+  setsuna: { id: 'setsuna', name: '刹那・F・セイエイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+3/HP+2)＆即行動可能！' },
+  mikazuki: { id: 'mikazuki', name: '三日月・オーガス', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+4/HP+2)＆即行動可能！' },
+  banagher: { id: 'banagher', name: 'バナージ・リンクス', type: 'PILOT', color: 'WHITE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 4, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+2/HP+4)＆即行動可能！' },
+  char: { id: 'char', name: 'シャア・アズナブル', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+3/HP+3)＆即行動可能！' },
 
   // --- コマンド ---
   cmd_beam: { id: 'cmd_beam', name: 'ハイパー・バズーカ', type: 'CMD', color: 'BLUE', rarity: 'R', lv: 2, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'dmg3', text: '敵ユニット1体に3ダメージ。' },
@@ -96,11 +96,15 @@ export const CARDS = {
   cmd_funnel: { id: 'cmd_funnel', name: 'オールレンジ攻撃', type: 'CMD', color: 'RED', rarity: 'SR', lv: 4, cost: 3, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'dmg3', text: '敵ユニット1体に3ダメージ。' },
 };
 
+// 全4弾を1弾に統合
 export const PACKS = [
-  { id: 'P1', name: '第1弾：宇宙世紀の軌跡', cost: 300, color: 'from-sky-600 to-indigo-700', desc: 'RX-78-2 / ν / ユニコーン / サザビー 収録' },
-  { id: 'P2', name: '第2弾：SEED・00・鉄血', cost: 300, color: 'from-emerald-600 to-teal-700', desc: 'ストフリ / ダブルオー / バルバトス 収録' },
-  { id: 'P3', name: '第3弾：月光蝶・G', cost: 300, color: 'from-purple-600 to-pink-700', desc: '∀ / ターンX / クーロン / デスサイズ 収録' },
-  { id: 'P4', name: '第4弾：ライバル＆エース集結', cost: 500, color: 'from-rose-600 to-amber-600', desc: 'LR出現率UP！エピオン / デスティニー 収録' },
+  {
+    id: 'ALL',
+    name: '第1弾：GCG ALL STARS ブースター',
+    cost: 300,
+    color: 'from-sky-600 via-indigo-700 to-purple-800',
+    desc: '全43種収録｜N 80% / R 15% / SR 4% / LR 1%',
+  },
 ];
 
 const build50 = (baseIds) => {
@@ -121,18 +125,23 @@ export const STARTER_DECKS = [
   { id: 'deck_zeon', name: '赤緑シャア＆ネオジオンデッキ', cards: build50(['sazabi', 'char_zaku', 'sinanju', 'kshatriya', 'char', 'zaku2', 'bigzam', 'cmd_funnel']) },
 ];
 
-export const rollPack = (packId) => {
+// 排出率：N(C) 80% / R 15% / SR 4% / LR 1%
+export const rollPack = () => {
   const pool = Object.values(CARDS);
-  const lrPool = pool.filter((c) => c.rarity === 'LR');
+  const nPool = pool.filter((c) => c.rarity === 'C' || c.rarity === 'N');
+  const rPool = pool.filter((c) => c.rarity === 'R');
   const srPool = pool.filter((c) => c.rarity === 'SR');
-  const lrRate = packId === 'P4' ? 0.22 : 0.12;
+  const lrPool = pool.filter((c) => c.rarity === 'LR');
+
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)] || pool[0];
   const out = [];
+
   for (let i = 0; i < 5; i++) {
     const r = Math.random();
-    if (i === 4 && r < lrRate * 2) out.push(lrPool[Math.floor(Math.random() * lrPool.length)]);
-    else if (r < lrRate) out.push(lrPool[Math.floor(Math.random() * lrPool.length)]);
-    else if (r < lrRate + 0.3) out.push(srPool[Math.floor(Math.random() * srPool.length)]);
-    else out.push(pool[Math.floor(Math.random() * pool.length)]);
+    if (r < 0.01) out.push(pick(lrPool));       // 1% LR
+    else if (r < 0.05) out.push(pick(srPool));  // 4% SR
+    else if (r < 0.20) out.push(pick(rPool));   // 15% R
+    else out.push(pick(nPool));                 // 80% N(C)
   }
   return out;
 };
