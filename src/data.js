@@ -42,68 +42,174 @@ export const initFirebase = async () => {
 };
 
 export const CARDS = {
-  // --- LR (レジェンド) ---
-  wing: { id: 'wing', name: 'ウイングガンダムゼロ(EW)', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 9, art: 'gundam', kw: ['先制', 'ブロッカー'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。ゼロシステム稼働。' },
-  rx78: { id: 'rx78', name: 'RX-78-2 ガンダム', type: 'UNIT', color: 'BLUE', rarity: 'LR', lv: 6, cost: 4, ap: 7, hp: 7, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。連邦の白い悪魔。' },
-  nu: { id: 'nu', name: 'νガンダム', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 10, art: 'gundam', kw: ['ブロッカー'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。フィン・ファンネル展開。' },
-  unicorn: { id: 'unicorn', name: 'ユニコーンガンダム(NT-D)', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 10, art: 'gundam', kw: ['先制', 'ブロッカー'], effect: 'heal1', text: '【配備時】シールド+1。可能性の獣。' },
-  banshee: { id: 'banshee', name: 'バンシィ・ノルン', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 9, hp: 8, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。黒い獅子。' },
-  sfreedom: { id: 'sfreedom', name: 'ストライクフリーダム', type: 'UNIT', color: 'BLUE', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 8, art: 'gundam', kw: ['先制'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。スーパードラグーン斉射。' },
-  freedom: { id: 'freedom', name: 'フリーダムガンダム', type: 'UNIT', color: 'BLUE', rarity: 'LR', lv: 7, cost: 5, ap: 8, hp: 8, art: 'gundam', kw: ['ブロッカー'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。ハイマットフルバースト。' },
-  oo: { id: 'oo', name: 'ダブルオーライザー', type: 'UNIT', color: 'GREEN', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 9, art: 'gundam', kw: ['先制'], effect: 'heal1', text: '【配備時】シールド+1。トランザム粒子展開。' },
-  barbatos: { id: 'barbatos', name: 'バルバトスルプスレクス', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。阿頼耶識リミッター解除。' },
-  turna: { id: 'turna', name: '∀ガンダム', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 10, art: 'gundam', kw: ['ブロッカー'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。月光蝶。' },
-  turnx: { id: 'turnx', name: 'ターンX', type: 'UNIT', color: 'GREEN', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 9, art: 'gundam', kw: ['先制'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。シャイニング・フィンガー。' },
-  sazabi: { id: 'sazabi', name: 'サザビー', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 10, art: 'monoeye', kw: ['ブロッカー'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。総帥のファンネル。' },
-  bigzam: { id: 'bigzam', name: 'ビグ・ザム', type: 'UNIT', color: 'GREEN', rarity: 'LR', lv: 8, cost: 6, ap: 8, hp: 12, art: 'monoeye', kw: ['ブロッカー'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。大型MAの威圧。' },
-  epyon: { id: 'epyon', name: 'ガンダムエピオン', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。ヒートロッド閃光。' },
-  destiny: { id: 'destiny', name: 'デスティニーガンダム', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 9, hp: 8, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。光の翼。' },
+  // =========================================================
+  // 第1弾：ガンダム系（franchise: 'GUNDAM'）
+  // =========================================================
+  wing: { id: 'wing', franchise: 'GUNDAM', name: 'ウイングガンダムゼロ(EW)', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 9, art: 'gundam', kw: ['先制', 'ブロッカー'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。ゼロシステム稼働。' },
+  rx78: { id: 'rx78', franchise: 'GUNDAM', name: 'RX-78-2 ガンダム', type: 'UNIT', color: 'BLUE', rarity: 'LR', lv: 6, cost: 4, ap: 7, hp: 7, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。連邦の白い悪魔。' },
+  nu: { id: 'nu', franchise: 'GUNDAM', name: 'νガンダム', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 10, art: 'gundam', kw: ['ブロッカー'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。フィン・ファンネル展開。' },
+  unicorn: { id: 'unicorn', franchise: 'GUNDAM', name: 'ユニコーンガンダム(NT-D)', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 10, art: 'gundam', kw: ['先制', 'ブロッカー'], effect: 'heal1', text: '【配備時】シールド+1。可能性の獣。' },
+  banshee: { id: 'banshee', franchise: 'GUNDAM', name: 'バンシィ・ノルン', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 9, hp: 8, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。黒い獅子。' },
+  sfreedom: { id: 'sfreedom', franchise: 'GUNDAM', name: 'ストライクフリーダム', type: 'UNIT', color: 'BLUE', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 8, art: 'gundam', kw: ['先制'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。スーパードラグーン斉射。' },
+  freedom: { id: 'freedom', franchise: 'GUNDAM', name: 'フリーダムガンダム', type: 'UNIT', color: 'BLUE', rarity: 'LR', lv: 7, cost: 5, ap: 8, hp: 8, art: 'gundam', kw: ['ブロッカー'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。ハイマットフルバースト。' },
+  oo: { id: 'oo', franchise: 'GUNDAM', name: 'ダブルオーライザー', type: 'UNIT', color: 'GREEN', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 9, art: 'gundam', kw: ['先制'], effect: 'heal1', text: '【配備時】シールド+1。トランザム粒子展開。' },
+  barbatos: { id: 'barbatos', franchise: 'GUNDAM', name: 'バルバトスルプスレクス', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。阿頼耶識リミッター解除。' },
+  turna: { id: 'turna', franchise: 'GUNDAM', name: '∀ガンダム', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 10, art: 'gundam', kw: ['ブロッカー'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。月光蝶。' },
+  turnx: { id: 'turnx', franchise: 'GUNDAM', name: 'ターンX', type: 'UNIT', color: 'GREEN', rarity: 'LR', lv: 8, cost: 6, ap: 10, hp: 9, art: 'gundam', kw: ['先制'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。シャイニング・フィンガー。' },
+  sazabi: { id: 'sazabi', franchise: 'GUNDAM', name: 'サザビー', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 8, cost: 6, ap: 9, hp: 10, art: 'monoeye', kw: ['ブロッカー'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。総帥のファンネル。' },
+  bigzam: { id: 'bigzam', franchise: 'GUNDAM', name: 'ビグ・ザム', type: 'UNIT', color: 'GREEN', rarity: 'LR', lv: 8, cost: 6, ap: 8, hp: 12, art: 'monoeye', kw: ['ブロッカー'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。大型MAの威圧。' },
+  epyon: { id: 'epyon', franchise: 'GUNDAM', name: 'ガンダムエピオン', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。ヒートロッド閃光。' },
+  destiny: { id: 'destiny', franchise: 'GUNDAM', name: 'デスティニーガンダム', type: 'UNIT', color: 'RED', rarity: 'LR', lv: 7, cost: 5, ap: 9, hp: 8, art: 'gundam', kw: ['先制'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。光の翼。' },
 
-  // --- SR / R 中堅ユニット ---
-  deathscythe: { id: 'deathscythe', name: 'ガンダムデスサイズ', type: 'UNIT', color: 'GREEN', rarity: 'SR', lv: 5, cost: 3, ap: 6, hp: 5, art: 'gundam', kw: ['先制'], effect: 'none', text: 'ビームサイズで奇襲をかける。' },
-  exia: { id: 'exia', name: 'ガンダムエクシア', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 5, cost: 3, ap: 6, hp: 6, art: 'gundam', kw: ['先制'], effect: 'none', text: 'セブンソードの近接格闘機。' },
-  kowloon: { id: 'kowloon', name: 'クーロンガンダム', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 5, cost: 4, ap: 7, hp: 6, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。流派東方不敗。' },
-  char_zaku: { id: 'char_zaku', name: 'シャア専用ザクII', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 4, cost: 3, ap: 5, hp: 5, art: 'monoeye', kw: ['先制'], effect: 'none', text: '通常の3倍のスピードで突撃。' },
-  sinanju: { id: 'sinanju', name: 'シナンジュ', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 6, cost: 4, ap: 7, hp: 7, art: 'monoeye', kw: ['ブロッカー'], effect: 'ping1', text: '赤い彗星の再来。' },
-  kshatriya: { id: 'kshatriya', name: 'クシャトリヤ', type: 'UNIT', color: 'GREEN', rarity: 'SR', lv: 6, cost: 4, ap: 6, hp: 8, art: 'monoeye', kw: ['ブロッカー'], effect: 'aoe1', text: '4枚のバインダーからファンネル射出。' },
-  strike: { id: 'strike', name: 'エールストライクガンダム', type: 'UNIT', color: 'BLUE', rarity: 'R', lv: 4, cost: 3, ap: 5, hp: 5, art: 'gundam', kw: ['ブロッカー'], effect: 'none', text: '換装可能な万能ストライカー。' },
-  heavyarms: { id: 'heavyarms', name: 'ガンダムヘビーアームズ', type: 'UNIT', color: 'GREEN', rarity: 'R', lv: 5, cost: 4, ap: 5, hp: 7, art: 'gundam', kw: [], effect: 'aoe1', text: '【配備時】敵全体1ダメ。弾幕展開。' },
-  dynames: { id: 'dynames', name: 'ガンダムデュナメス', type: 'UNIT', color: 'GREEN', rarity: 'R', lv: 4, cost: 3, ap: 5, hp: 4, art: 'gundam', kw: ['先制'], effect: 'none', text: '精密狙撃で先制を奪う。' },
-  gusion: { id: 'gusion', name: 'ガンダムグシオンリベイク', type: 'UNIT', color: 'WHITE', rarity: 'R', lv: 5, cost: 4, ap: 6, hp: 7, art: 'gundam', kw: ['ブロッカー'], effect: 'none', text: '重装甲で前線を支える。' },
-  guncannon: { id: 'guncannon', name: 'ガンキャノン', type: 'UNIT', color: 'RED', rarity: 'R', lv: 3, cost: 2, ap: 4, hp: 5, art: 'gundam', kw: [], effect: 'ping1', text: '【配備時】敵1体に1ダメ。' },
+  deathscythe: { id: 'deathscythe', franchise: 'GUNDAM', name: 'ガンダムデスサイズ', type: 'UNIT', color: 'GREEN', rarity: 'SR', lv: 5, cost: 3, ap: 6, hp: 5, art: 'gundam', kw: ['先制'], effect: 'none', text: 'ビームサイズで奇襲をかける。' },
+  exia: { id: 'exia', franchise: 'GUNDAM', name: 'ガンダムエクシア', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 5, cost: 3, ap: 6, hp: 6, art: 'gundam', kw: ['先制'], effect: 'none', text: 'セブンソードの近接格闘機。' },
+  kowloon: { id: 'kowloon', franchise: 'GUNDAM', name: 'クーロンガンダム', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 5, cost: 4, ap: 7, hp: 6, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。流派東方不敗。' },
+  char_zaku: { id: 'char_zaku', franchise: 'GUNDAM', name: 'シャア専用ザクII', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 4, cost: 3, ap: 5, hp: 5, art: 'monoeye', kw: ['先制'], effect: 'none', text: '通常の3倍のスピードで突撃。' },
+  sinanju: { id: 'sinanju', franchise: 'GUNDAM', name: 'シナンジュ', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 6, cost: 4, ap: 7, hp: 7, art: 'monoeye', kw: ['ブロッカー'], effect: 'ping1', text: '赤い彗星の再来。' },
+  kshatriya: { id: 'kshatriya', franchise: 'GUNDAM', name: 'クシャトリヤ', type: 'UNIT', color: 'GREEN', rarity: 'SR', lv: 6, cost: 4, ap: 6, hp: 8, art: 'monoeye', kw: ['ブロッカー'], effect: 'aoe1', text: '4枚のバインダーからファンネル射出。' },
+  strike: { id: 'strike', franchise: 'GUNDAM', name: 'エールストライクガンダム', type: 'UNIT', color: 'BLUE', rarity: 'R', lv: 4, cost: 3, ap: 5, hp: 5, art: 'gundam', kw: ['ブロッカー'], effect: 'none', text: '換装可能な万能ストライカー。' },
+  heavyarms: { id: 'heavyarms', franchise: 'GUNDAM', name: 'ガンダムヘビーアームズ', type: 'UNIT', color: 'GREEN', rarity: 'R', lv: 5, cost: 4, ap: 5, hp: 7, art: 'gundam', kw: [], effect: 'aoe1', text: '【配備時】敵全体1ダメ。弾幕展開。' },
+  dynames: { id: 'dynames', franchise: 'GUNDAM', name: 'ガンダムデュナメス', type: 'UNIT', color: 'GREEN', rarity: 'R', lv: 4, cost: 3, ap: 5, hp: 4, art: 'gundam', kw: ['先制'], effect: 'none', text: '精密狙撃で先制を奪う。' },
+  gusion: { id: 'gusion', franchise: 'GUNDAM', name: 'ガンダムグシオンリベイク', type: 'UNIT', color: 'WHITE', rarity: 'R', lv: 5, cost: 4, ap: 6, hp: 7, art: 'gundam', kw: ['ブロッカー'], effect: 'none', text: '重装甲で前線を支える。' },
+  guncannon: { id: 'guncannon', franchise: 'GUNDAM', name: 'ガンキャノン', type: 'UNIT', color: 'RED', rarity: 'R', lv: 3, cost: 2, ap: 4, hp: 5, art: 'gundam', kw: [], effect: 'ping1', text: '【配備時】敵1体に1ダメ。' },
+  zaku2: { id: 'zaku2', franchise: 'GUNDAM', name: 'ザクII', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'monoeye', kw: ['ブロッカー'], effect: 'none', text: 'ジオンの主力モビルスーツ。' },
+  gm: { id: 'gm', franchise: 'GUNDAM', name: 'ジム', type: 'UNIT', color: 'BLUE', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none', text: '連邦の量産型MS。' },
+  leo: { id: 'leo', franchise: 'GUNDAM', name: 'リーオー', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 2, art: 'monoeye', kw: [], effect: 'none', text: 'OZの標準量産機。' },
+  dagger: { id: 'dagger', franchise: 'GUNDAM', name: 'ストライクダガー', type: 'UNIT', color: 'WHITE', rarity: 'C', lv: 2, cost: 1, ap: 3, hp: 2, art: 'gundam', kw: [], effect: 'none', text: '地球連合の量産機。' },
+  whitebase: { id: 'whitebase', franchise: 'GUNDAM', name: 'ホワイトベース', type: 'BASE', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 6, art: 'base', kw: [], effect: 'none', text: '【配備時】1ドロー。木馬の艦橋。' },
 
-  // --- N (量産機 & ベース) ---
-  zaku2: { id: 'zaku2', name: 'ザクII', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'monoeye', kw: ['ブロッカー'], effect: 'none', text: 'ジオンの主力モビルスーツ。' },
-  gm: { id: 'gm', name: 'ジム', type: 'UNIT', color: 'BLUE', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none', text: '連邦の量産型MS。' },
-  leo: { id: 'leo', name: 'リーオー', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 2, art: 'monoeye', kw: [], effect: 'none', text: 'OZの標準量産機。' },
-  dagger: { id: 'dagger', name: 'ストライクダガー', type: 'UNIT', color: 'WHITE', rarity: 'C', lv: 2, cost: 1, ap: 3, hp: 2, art: 'gundam', kw: [], effect: 'none', text: '地球連合の量産機。' },
-  whitebase: { id: 'whitebase', name: 'ホワイトベース', type: 'BASE', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 6, art: 'base', kw: [], effect: 'none', text: '【配備時】1ドロー。木馬の艦橋。' },
+  amuro: { id: 'amuro', franchise: 'GUNDAM', name: 'アムロ・レイ', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], linkUnits: ['rx78', 'nu'], effect: 'none', text: 'AP+3/HP+2。【リンク: ガンダム/ν】即行動！' },
+  heero: { id: 'heero', franchise: 'GUNDAM', name: 'ヒイロ・ユイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 1, art: 'pilot', kw: [], linkUnits: ['wing'], effect: 'none', text: 'AP+4/HP+1。【リンク: ウイングゼロ】即行動！' },
+  kira: { id: 'kira', franchise: 'GUNDAM', name: 'キラ・ヤマト', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 3, art: 'pilot', kw: [], linkUnits: ['strike', 'freedom', 'sfreedom'], effect: 'none', text: 'AP+2/HP+3。【リンク: ストライク/フリーダム系】即行動！' },
+  setsuna: { id: 'setsuna', franchise: 'GUNDAM', name: '刹那・F・セイエイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], linkUnits: ['exia', 'oo'], effect: 'none', text: 'AP+3/HP+2。【リンク: エクシア/00】即行動！' },
+  mikazuki: { id: 'mikazuki', franchise: 'GUNDAM', name: '三日月・オーガス', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 2, art: 'pilot', kw: [], linkUnits: ['barbatos'], effect: 'none', text: 'AP+4/HP+2。【リンク: バルバトス】即行動！' },
+  banagher: { id: 'banagher', franchise: 'GUNDAM', name: 'バナージ・リンクス', type: 'PILOT', color: 'WHITE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 4, art: 'pilot', kw: [], linkUnits: ['unicorn'], effect: 'none', text: 'AP+2/HP+4。【リンク: ユニコーン】即行動！' },
+  char: { id: 'char', franchise: 'GUNDAM', name: 'シャア・アズナブル', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], linkUnits: ['char_zaku', 'sazabi'], effect: 'none', text: 'AP+3/HP+3。【リンク: シャア専用ザク/サザビー】即行動！' },
 
-  // --- パイロット ---
-  amuro: { id: 'amuro', name: 'アムロ・レイ', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+3/HP+2)＆即行動可能！' },
-  heero: { id: 'heero', name: 'ヒイロ・ユイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 1, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+4/HP+1)＆即行動可能！' },
-  kira: { id: 'kira', name: 'キラ・ヤマト', type: 'PILOT', color: 'BLUE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 3, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+2/HP+3)＆即行動可能！' },
-  setsuna: { id: 'setsuna', name: '刹那・F・セイエイ', type: 'PILOT', color: 'GREEN', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+3/HP+2)＆即行動可能！' },
-  mikazuki: { id: 'mikazuki', name: '三日月・オーガス', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 4, hp: 2, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+4/HP+2)＆即行動可能！' },
-  banagher: { id: 'banagher', name: 'バナージ・リンクス', type: 'PILOT', color: 'WHITE', rarity: 'SR', lv: 2, cost: 1, ap: 2, hp: 4, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+2/HP+4)＆即行動可能！' },
-  char: { id: 'char', name: 'シャア・アズナブル', type: 'PILOT', color: 'RED', rarity: 'SR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], effect: 'none', text: '味方1体にリンク(AP+3/HP+3)＆即行動可能！' },
+  cmd_beam: { id: 'cmd_beam', franchise: 'GUNDAM', name: 'ハイパー・バズーカ', type: 'CMD', color: 'BLUE', rarity: 'R', lv: 2, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'dmg3', text: '敵1体に3ダメージ。' },
+  cmd_draw: { id: 'cmd_draw', franchise: 'GUNDAM', name: '溢れる慈愛', type: 'CMD', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'draw2', text: 'カードを2枚引く。' },
+  cmd_buff: { id: 'cmd_buff', franchise: 'GUNDAM', name: 'トランザム発動', type: 'CMD', color: 'GREEN', rarity: 'R', lv: 3, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'buffAll2', text: '味方全体のAP+2。' },
+  cmd_colony: { id: 'cmd_colony', franchise: 'GUNDAM', name: 'アクシズ・ショック', type: 'CMD', color: 'WHITE', rarity: 'LR', lv: 5, cost: 4, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'aoe1', text: '敵全体に1ダメ＆シールド+1。' },
+  cmd_funnel: { id: 'cmd_funnel', franchise: 'GUNDAM', name: 'オールレンジ攻撃', type: 'CMD', color: 'RED', rarity: 'SR', lv: 4, cost: 3, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'dmg3', text: '敵1体に3ダメージ。' },
 
-  // --- コマンド ---
-  cmd_beam: { id: 'cmd_beam', name: 'ハイパー・バズーカ', type: 'CMD', color: 'BLUE', rarity: 'R', lv: 2, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'dmg3', text: '敵ユニット1体に3ダメージ。' },
-  cmd_draw: { id: 'cmd_draw', name: '溢れる慈愛', type: 'CMD', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'draw2', text: 'カードを2枚引く。' },
-  cmd_buff: { id: 'cmd_buff', name: 'トランザム発動', type: 'CMD', color: 'GREEN', rarity: 'R', lv: 3, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'buffAll2', text: '味方全体のAP+2。' },
-  cmd_colony: { id: 'cmd_colony', name: 'アクシズ・ショック', type: 'CMD', color: 'WHITE', rarity: 'LR', lv: 5, cost: 4, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'aoe1', text: '敵全体に1ダメ＆シールド+1。' },
-  cmd_funnel: { id: 'cmd_funnel', name: 'オールレンジ攻撃', type: 'CMD', color: 'RED', rarity: 'SR', lv: 4, cost: 3, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'dmg3', text: '敵ユニット1体に3ダメージ。' },
+  // =========================================================
+  // 第2弾：ポケモン系（franchise: 'POKEMON'）
+  // =========================================================
+  // --- LR ---
+  pk_mewtwo: { id: 'pk_mewtwo', franchise: 'POKEMON', name: 'ミュウツー', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 9, art: 'gundam', kw: ['先制'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。最強のエスパー。' },
+  pk_satoshi: { id: 'pk_satoshi', franchise: 'POKEMON', name: 'サトシ', type: 'PILOT', color: 'RED', rarity: 'LR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], linkAllPokemon: true, effect: 'none', text: 'AP+3/HP+3。【リンク: 全ポケモン】即行動！' },
+  pk_masterball: { id: 'pk_masterball', franchise: 'POKEMON', name: 'マスターボール', type: 'CMD', color: 'WHITE', rarity: 'LR', lv: 7, cost: 7, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ballAll3', text: '敵全体3ダメ。撃破した敵を全て自分の場に出す。' },
+
+  // --- SR ---
+  pk_magikarp: {
+    id: 'pk_magikarp', franchise: 'POKEMON', name: 'コイキング', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 1, cost: 1, ap: 0, hp: 2, art: 'monoeye', kw: [], effect: 'none',
+    evo: { at: 2, name: 'ギャラドス', ap: 9, hp: 9, kw: ['先制'] },
+    text: '【進化】エネ2個でギャラドス(AP9/HP9)へ！',
+  },
+  pk_dratini: {
+    id: 'pk_dratini', franchise: 'POKEMON', name: 'ミニリュウ', type: 'UNIT', color: 'WHITE', rarity: 'SR', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none',
+    evo: { at: 2, name: 'ハクリュー', ap: 5, hp: 6, kw: ['先制'], next: { at: 5, name: 'カイリュー', ap: 10, hp: 10, kw: ['先制', 'ブロッカー'] } },
+    text: '【進化】エネ2でハクリュー／エネ5でカイリュー。',
+  },
+  pk_snorlax: { id: 'pk_snorlax', franchise: 'POKEMON', name: 'カビゴン', type: 'UNIT', color: 'WHITE', rarity: 'SR', lv: 5, cost: 4, ap: 6, hp: 12, art: 'monoeye', kw: ['ブロッカー'], effect: 'heal1', text: '【配備時】シールド+1。超耐久ブロッカー。' },
+  pk_scyther: { id: 'pk_scyther', franchise: 'POKEMON', name: 'ストライク', type: 'UNIT', color: 'GREEN', rarity: 'SR', lv: 4, cost: 3, ap: 7, hp: 5, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。先制カマ斬撃。' },
+  pk_lapras: { id: 'pk_lapras', franchise: 'POKEMON', name: 'ラプラス', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 5, cost: 4, ap: 6, hp: 9, art: 'gundam', kw: ['ブロッカー'], effect: 'heal1', text: '【配備時】シールド+1。攻守の要。' },
+  pk_zapdos: { id: 'pk_zapdos', franchise: 'POKEMON', name: 'サンダー', type: 'UNIT', color: 'WHITE', rarity: 'SR', lv: 6, cost: 5, ap: 8, hp: 7, art: 'gundam', kw: ['先制'], effect: 'aoe1', text: '【配備時】敵全体1ダメ。雷の鳥。' },
+  pk_articuno: { id: 'pk_articuno', franchise: 'POKEMON', name: 'フリーザー', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 6, cost: 5, ap: 7, hp: 8, art: 'gundam', kw: ['ブロッカー'], effect: 'ping1', text: '【配備時】敵1体に1ダメ。氷の鳥。' },
+  pk_moltres: { id: 'pk_moltres', franchise: 'POKEMON', name: 'ファイヤー', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 6, cost: 5, ap: 9, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。炎の鳥。' },
+  pk_hyperball: { id: 'pk_hyperball', franchise: 'POKEMON', name: 'ハイパーボール', type: 'CMD', color: 'RED', rarity: 'SR', lv: 3, cost: 4, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ball3', text: '敵1体に3ダメ。撃破したら自分の場に出す。' },
+
+  // --- R ---
+  pk_eevee: {
+    id: 'pk_eevee', franchise: 'POKEMON', name: 'イーブイ', type: 'UNIT', color: 'WHITE', rarity: 'R', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none',
+    evo: { at: 2, name: 'シャワーズ', ap: 6, hp: 8, kw: ['ブロッカー'] },
+    text: '【進化】エネ2個で進化！',
+  },
+  pk_abra: {
+    id: 'pk_abra', franchise: 'POKEMON', name: 'ケーシィ', type: 'UNIT', color: 'WHITE', rarity: 'R', lv: 1, cost: 1, ap: 2, hp: 2, art: 'gundam', kw: [], effect: 'ping1',
+    evo: { at: 2, name: 'ユンゲラー', ap: 5, hp: 4, kw: ['先制'], next: { at: 5, name: 'フーディン', ap: 9, hp: 7, kw: ['先制'] } },
+    text: '【進化】エネ2でユンゲラー／エネ5でフーディン。',
+  },
+  pk_machop: {
+    id: 'pk_machop', franchise: 'POKEMON', name: 'ワンリキー', type: 'UNIT', color: 'RED', rarity: 'R', lv: 1, cost: 1, ap: 3, hp: 3, art: 'monoeye', kw: [], effect: 'none',
+    evo: { at: 2, name: 'ゴーリキー', ap: 6, hp: 6, kw: [], next: { at: 5, name: 'カイリキー', ap: 10, hp: 9, kw: ['先制'] } },
+    text: '【進化】エネ2でゴーリキー／エネ5でカイリキー。',
+  },
+  pk_gastly: {
+    id: 'pk_gastly', franchise: 'POKEMON', name: 'ゴース', type: 'UNIT', color: 'RED', rarity: 'R', lv: 1, cost: 1, ap: 3, hp: 2, art: 'monoeye', kw: ['先制'], effect: 'none',
+    evo: { at: 2, name: 'ゴースト', ap: 5, hp: 4, kw: ['先制'], next: { at: 5, name: 'ゲンガー', ap: 9, hp: 7, kw: ['先制'] } },
+    text: '【進化】エネ2でゴースト／エネ5でゲンガー。',
+  },
+  pk_superball: { id: 'pk_superball', franchise: 'POKEMON', name: 'スーパーボール', type: 'CMD', color: 'BLUE', rarity: 'R', lv: 2, cost: 3, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ball2', text: '敵1体に2ダメ。撃破したら自分の場に出す。' },
+  pk_green: { id: 'pk_green', franchise: 'POKEMON', name: 'グリーン', type: 'PILOT', color: 'GREEN', rarity: 'R', lv: 1, cost: 1, ap: 2, hp: 3, art: 'pilot', kw: [], linkUnits: ['pk_bulbasaur'], effect: 'none', text: 'AP+2/HP+3。【リンク: フシギダネ系】即行動！' },
+  pk_red: { id: 'pk_red', franchise: 'POKEMON', name: 'レッド', type: 'PILOT', color: 'RED', rarity: 'R', lv: 1, cost: 1, ap: 4, hp: 1, art: 'pilot', kw: [], linkUnits: ['pk_charmander'], effect: 'none', text: 'AP+4/HP+1。【リンク: ヒトカゲ系】即行動！' },
+  pk_blue: { id: 'pk_blue', franchise: 'POKEMON', name: 'ブルー', type: 'PILOT', color: 'BLUE', rarity: 'R', lv: 1, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], linkUnits: ['pk_squirtle'], effect: 'none', text: 'AP+3/HP+2。【リンク: ゼニガメ系】即行動！' },
+
+  // --- N (C) ---
+  pk_bulbasaur: {
+    id: 'pk_bulbasaur', franchise: 'POKEMON', name: 'フシギダネ', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none',
+    evo: { at: 2, name: 'フシギソウ', ap: 5, hp: 6, kw: [], next: { at: 5, name: 'フシギバナ', ap: 8, hp: 10, kw: ['ブロッカー'] } },
+    text: '【進化】エネ2でフシギソウ／エネ5でフシギバナ。',
+  },
+  pk_charmander: {
+    id: 'pk_charmander', franchise: 'POKEMON', name: 'ヒトカゲ', type: 'UNIT', color: 'RED', rarity: 'C', lv: 1, cost: 1, ap: 3, hp: 2, art: 'gundam', kw: [], effect: 'none',
+    evo: { at: 2, name: 'リザード', ap: 6, hp: 5, kw: ['先制'], next: { at: 5, name: 'リザードン', ap: 10, hp: 8, kw: ['先制'] } },
+    text: '【進化】エネ2でリザード／エネ5でリザードン。',
+  },
+  pk_squirtle: {
+    id: 'pk_squirtle', franchise: 'POKEMON', name: 'ゼニガメ', type: 'UNIT', color: 'BLUE', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 4, art: 'gundam', kw: ['ブロッカー'], effect: 'none',
+    evo: { at: 2, name: 'カメール', ap: 5, hp: 7, kw: ['ブロッカー'], next: { at: 5, name: 'カメックス', ap: 8, hp: 11, kw: ['ブロッカー'] } },
+    text: '【進化】エネ2でカメール／エネ5でカメックス。',
+  },
+  pk_pidgey: {
+    id: 'pk_pidgey', franchise: 'POKEMON', name: 'ポッポ', type: 'UNIT', color: 'WHITE', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 2, art: 'gundam', kw: [], effect: 'none',
+    evo: { at: 2, name: 'ピジョン', ap: 4, hp: 4, kw: ['先制'], next: { at: 5, name: 'ピジョット', ap: 7, hp: 7, kw: ['先制'] } },
+    text: '【進化】エネ2でピジョン／エネ5でピジョット。',
+  },
+  pk_rattata: {
+    id: 'pk_rattata', franchise: 'POKEMON', name: 'コラッタ', type: 'UNIT', color: 'WHITE', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 2, art: 'monoeye', kw: ['先制'], effect: 'none',
+    evo: { at: 2, name: 'ラッタ', ap: 5, hp: 5, kw: ['先制'] },
+    text: '【進化】エネ2でラッタ(AP5/HP5)。',
+  },
+  pk_caterpie: {
+    id: 'pk_caterpie', franchise: 'POKEMON', name: 'キャタピー', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 1, hp: 2, art: 'monoeye', kw: [], effect: 'none',
+    evo: { at: 2, name: 'トランセル', ap: 2, hp: 6, kw: ['ブロッカー'], next: { at: 5, name: 'バタフリー', ap: 6, hp: 7, kw: ['先制'] } },
+    text: '【進化】エネ2でトランセル／エネ5でバタフリー。',
+  },
+  pk_pikachu: {
+    id: 'pk_pikachu', franchise: 'POKEMON', name: 'ピカチュウ', type: 'UNIT', color: 'WHITE', rarity: 'C', lv: 1, cost: 1, ap: 3, hp: 2, art: 'gundam', kw: ['先制'], effect: 'none',
+    evo: { at: 2, name: 'ライチュウ', ap: 7, hp: 6, kw: ['先制'] },
+    text: '【進化】エネ2でライチュウ(AP7/HP6)。',
+  },
+  pk_geodude: {
+    id: 'pk_geodude', franchise: 'POKEMON', name: 'イシツブテ', type: 'UNIT', color: 'RED', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 4, art: 'monoeye', kw: ['ブロッカー'], effect: 'none',
+    evo: { at: 2, name: 'ゴローン', ap: 4, hp: 7, kw: ['ブロッカー'], next: { at: 5, name: 'ゴローニャ', ap: 7, hp: 11, kw: ['ブロッカー'] } },
+    text: '【進化】エネ2でゴローン／エネ5でゴローニャ。',
+  },
+  pk_slowpoke: {
+    id: 'pk_slowpoke', franchise: 'POKEMON', name: 'ヤドン', type: 'UNIT', color: 'BLUE', rarity: 'C', lv: 1, cost: 1, ap: 1, hp: 4, art: 'monoeye', kw: [], effect: 'heal1',
+    evo: { at: 2, name: 'ヤドラン', ap: 5, hp: 8, kw: ['ブロッカー'] },
+    text: '【配備時】シールド+1。エネ2でヤドラン。',
+  },
+  pk_monsterball: { id: 'pk_monsterball', franchise: 'POKEMON', name: 'モンスターボール', type: 'CMD', color: 'WHITE', rarity: 'C', lv: 1, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ball1', text: '敵1体に1ダメ。撃破したら自分の場に出す。' },
+  pk_center: { id: 'pk_center', franchise: 'POKEMON', name: 'ポケモンセンター', type: 'BASE', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 6, art: 'base', kw: [], effect: 'none', text: '【配備時】1ドロー。回復の拠点。' },
 };
 
-// 全4弾を1弾に統合
+// 第1弾（ガンダム）／第2弾（ポケモン）
 export const PACKS = [
   {
-    id: 'ALL',
-    name: '第1弾：GCG ALL STARS ブースター',
+    id: 'GUNDAM',
+    name: '第1弾：ガンダム ALL STARS',
     cost: 300,
     color: 'from-sky-600 via-indigo-700 to-purple-800',
-    desc: '全43種収録｜N 80% / R 15% / SR 4% / LR 1%',
+    desc: 'ガンダム系のみ収録｜N 80% / R 15% / SR 4% / LR 1%',
+  },
+  {
+    id: 'POKEMON',
+    name: '第2弾：カントーの冒険（ポケモン）',
+    cost: 300,
+    color: 'from-amber-500 via-red-600 to-rose-700',
+    desc: 'ポケモン・進化・ボール捕獲収録｜N 80% / R 15% / SR 4% / LR 1%',
   },
 ];
 
@@ -119,29 +225,27 @@ const build50 = (baseIds) => {
 };
 
 export const STARTER_DECKS = [
-  { id: 'deck_wing', name: '緑白ウイングゼロデッキ', cards: build50(['wing', 'heero', 'cmd_draw', 'leo', 'zaku2', 'deathscythe', 'heavyarms', 'whitebase']) },
-  { id: 'deck_uc', name: '青白ユニコーン＆νデッキ', cards: build50(['nu', 'unicorn', 'rx78', 'amuro', 'banagher', 'gm', 'cmd_beam', 'whitebase']) },
-  { id: 'deck_seed', name: '青赤SEED運命デッキ', cards: build50(['sfreedom', 'freedom', 'destiny', 'kira', 'strike', 'dagger', 'cmd_buff', 'cmd_beam']) },
-  { id: 'deck_zeon', name: '赤緑シャア＆ネオジオンデッキ', cards: build50(['sazabi', 'char_zaku', 'sinanju', 'kshatriya', 'char', 'zaku2', 'bigzam', 'cmd_funnel']) },
+  { id: 'deck_wing', name: '【ガンダム】緑白ウイングゼロ', cards: build50(['wing', 'heero', 'cmd_draw', 'leo', 'zaku2', 'deathscythe', 'heavyarms', 'whitebase']) },
+  { id: 'deck_uc', name: '【ガンダム】青白ユニコーン＆ν', cards: build50(['nu', 'unicorn', 'rx78', 'amuro', 'banagher', 'gm', 'cmd_beam', 'whitebase']) },
+  { id: 'deck_pk_kanto', name: '【ポケモン】カントー御三家＆サトシ', cards: build50(['pk_bulbasaur', 'pk_charmander', 'pk_squirtle', 'pk_green', 'pk_red', 'pk_blue', 'pk_satoshi', 'pk_pikachu', 'pk_monsterball', 'pk_superball', 'pk_hyperball', 'pk_masterball', 'pk_mewtwo', 'pk_center']) },
 ];
 
 // 排出率：N(C) 80% / R 15% / SR 4% / LR 1%
-export const rollPack = () => {
-  const pool = Object.values(CARDS);
+export const rollPack = (packId = 'GUNDAM') => {
+  const pool = Object.values(CARDS).filter((c) => c.franchise === packId);
   const nPool = pool.filter((c) => c.rarity === 'C' || c.rarity === 'N');
   const rPool = pool.filter((c) => c.rarity === 'R');
   const srPool = pool.filter((c) => c.rarity === 'SR');
   const lrPool = pool.filter((c) => c.rarity === 'LR');
 
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)] || pool[0];
+  const pick = (arr) => (arr.length ? arr[Math.floor(Math.random() * arr.length)] : pool[0]);
   const out = [];
-
   for (let i = 0; i < 5; i++) {
     const r = Math.random();
-    if (r < 0.01) out.push(pick(lrPool));       // 1% LR
-    else if (r < 0.05) out.push(pick(srPool));  // 4% SR
-    else if (r < 0.20) out.push(pick(rPool));   // 15% R
-    else out.push(pick(nPool));                 // 80% N(C)
+    if (r < 0.01) out.push(pick(lrPool));
+    else if (r < 0.05) out.push(pick(srPool));
+    else if (r < 0.20) out.push(pick(rPool));
+    else out.push(pick(nPool));
   }
   return out;
 };
@@ -176,7 +280,5 @@ export const loadSaveData = () => {
 };
 
 export const persistSaveData = (data) => {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-  } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {}
 };
