@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { collection, doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc } from 'firebase/firestore';
-import { CARDS, PACKS, STARTER_DECKS, APP_ID, initFirebase, loadSaveData, persistSaveData, rollPack } from './data';
+import { CARDS, PACKS, STARTER_DECKS, APP_ID, initFirebase, loadSaveData, persistSaveData, rollPack, rollBonusPackOne } from './data';
 import CardArt from './CardArt';
 
 const OWNER_PIN = '1991';
@@ -21,7 +21,6 @@ const LINK_MAP = {
   pk_blue: ['pk_squirtle'],
 };
 
-// 進化後の名前 → 画像ファイル名（拡張子なし）の対応マップ
 const EVO_ART_MAP = {
   フシギソウ: 'pk_ivysaur',
   フシギバナ: 'pk_venusaur',
@@ -29,11 +28,16 @@ const EVO_ART_MAP = {
   リザードン: 'pk_charizard',
   カメール: 'pk_wartortle',
   カメックス: 'pk_blastoise',
+  ライチュウ: 'pk_raichu',
+  ゲンガー: 'pk_gengar',
+  カイリキー: 'pk_machamp',
+  フーディン: 'pk_alakazam',
+  ヤドラン: 'pk_slowbro',
 };
 
 const isPilotLink = (pilotCard, unit) => {
   if (!pilotCard || !unit) return false;
-  if (pilotCard.linkAllPokemon || pilotCard.id === 'pk_satoshi') {
+  if (pilotCard.linkAllPokemon || pilotCard.id === 'pk_satoshi' || pilotCard.id === 'pk_satoshi_pikachu') {
     return unit.franchise === 'POKEMON';
   }
   const list = Array.isArray(pilotCard.linkUnits) && pilotCard.linkUnits.length > 0
@@ -55,14 +59,26 @@ const generateGiftCode = (amount) => {
   return `GCG-${amount}-${rand}-${sig}`;
 };
 
+const generateBonusTicketCode = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rand = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  const sig = calcHash(`BONUS-${rand}-${CODE_SECRET}`);
+  return `GCG-BONUS-${rand}-${sig}`;
+};
+
 const verifyGiftCode = (raw) => {
   const code = raw.trim().toUpperCase();
+  const bonusMatch = code.match(/^GCG-BONUS-([A-Z0-9]{4})-([A-Z0-9]{2})$/);
+  if (bonusMatch) {
+    if (calcHash(`BONUS-${bonusMatch[1]}-${CODE_SECRET}`) !== bonusMatch[2]) return null;
+    return { code, kind: 'BONUS', amount: 1 };
+  }
   const m = code.match(/^GCG-(\d+)-([A-Z0-9]{4})-([A-Z0-9]{2})$/);
   if (!m) return null;
   const amount = parseInt(m[1], 10);
   if (amount <= 0 || amount > 50000) return null;
   if (calcHash(`${amount}-${m[2]}-${CODE_SECRET}`) !== m[3]) return null;
-  return { code, amount };
+  return { code, kind: 'GP', amount };
 };
 
 const makeCode6 = () => {
@@ -133,13 +149,15 @@ const startBGM = () => {
       const bOsc = ctx.createOscillator(); const bGain = ctx.createGain();
       bOsc.type = 'triangle'; bOsc.frequency.setValueAtTime(bassNotes[bgmStep % bassNotes.length], now);
       bGain.gain.setValueAtTime(0.045, now); bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      bOsc.connect(bGain); bGain.connect(ctx.destination); bOsc.start(now); bOsc.stop(now + 0.24);
+      bOsc.connect(bGain); bGain.connect(ctx.destination);
+      bOsc.start(now); bOsc.stop(now + 0.24);
       const lFreq = leadNotes[bgmStep % leadNotes.length];
       if (lFreq > 0) {
         const lOsc = ctx.createOscillator(); const lGain = ctx.createGain();
         lOsc.type = 'sine'; lOsc.frequency.setValueAtTime(lFreq, now);
         lGain.gain.setValueAtTime(0.03, now); lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-        lOsc.connect(lGain); lGain.connect(ctx.destination); lOsc.start(now); lOsc.stop(now + 0.22);
+        lOsc.connect(lGain); lGain.connect(ctx.destination);
+        lOsc.start(now); lOsc.stop(now + 0.22);
       }
       bgmStep++;
     } catch {}
@@ -195,6 +213,7 @@ const initSaveWithProfile = () => {
   if (!base.playerId) { base.playerId = makeCode6(); changed = true; }
   if (!base.playerName) { base.playerName = 'パイロット'; changed = true; }
   if (!base.friends) { base.friends = []; changed = true; }
+  if (typeof base.bonusTickets !== 'number') { base.bonusTickets = 0; changed = true; }
   if (changed) persistSaveData(base);
   return base;
 };
@@ -365,10 +384,17 @@ function App() {
   };
   const submitPin = () => { if (pinInput === OWNER_PIN) { localStorage.setItem(OWNER_KEY, '1'); setIsOwner(true); setShowPinModal(false); playSE('rare'); showToast('👑 オーナーモード解放！'); } else showToast('PINが違います'); };
   const disableOwner = () => { localStorage.removeItem(OWNER_KEY); setIsOwner(false); setIssuedCode(''); };
+
   const redeemGiftCode = () => {
     const parsed = verifyGiftCode(giftInput); if (!parsed) return showToast('無効なギフトコードです');
     const used = save.usedCodes || []; if (used.includes(parsed.code)) return showToast('使用済みです');
-    updateSave({ ...save, gp: save.gp + parsed.amount, usedCodes: [...used, parsed.code] }); setGiftInput(''); playSE('rare'); showToast(`🎁 +${parsed.amount} GP！`);
+    if (parsed.kind === 'BONUS') {
+      updateSave({ ...save, bonusTickets: (save.bonusTickets || 0) + parsed.amount, usedCodes: [...used, parsed.code] });
+      setGiftInput(''); playSE('rare'); showToast(`👑 ボーナスチケット +${parsed.amount}枚 を受け取りました！`);
+      return;
+    }
+    updateSave({ ...save, gp: save.gp + parsed.amount, usedCodes: [...used, parsed.code] });
+    setGiftInput(''); playSE('rare'); showToast(`🎁 +${parsed.amount} GP！`);
   };
 
   const addFriend = () => {
@@ -440,7 +466,6 @@ function App() {
   const isMyTurn = game && game.active === myKey && !game.winner && !pendingBlock;
   const canUnitAttack = (u) => u && !u.rested && !u.summonedThisTurn;
 
-  // --- ポケモンにエネルギー付与＆自動進化（イラストIDも切り替え） ---
   const giveEnergy = (unitIdx) => {
     if (!isMyTurn) return;
     const g = structuredClone(game);
@@ -455,42 +480,23 @@ function App() {
     const evoDef = unit.evo;
     let evolvedMsg = '';
     if (evoDef && unit.energy >= evoDef.at && !unit.evolved1) {
-      unit.evolved1 = true;
-      unit.name = evoDef.name;
-      unit.curAp = evoDef.ap;
-      unit.curHp = evoDef.hp;
-      unit.kw = evoDef.kw || unit.kw;
+      unit.evolved1 = true; unit.name = evoDef.name; unit.curAp = evoDef.ap; unit.curHp = evoDef.hp; unit.kw = evoDef.kw || unit.kw;
       if (EVO_ART_MAP[evoDef.name]) unit.artId = EVO_ART_MAP[evoDef.name];
-      playSE('rare');
-      evolvedMsg = `✨ ${evoDef.name}に進化！`;
-      announce(`${evoDef.name}に進化した！`);
+      playSE('rare'); evolvedMsg = `✨ ${evoDef.name}に進化！`; announce(`${evoDef.name}に進化した！`);
     } else if (evoDef?.next && unit.energy >= evoDef.next.at && !unit.evolved2) {
-      unit.evolved2 = true;
-      unit.name = evoDef.next.name;
-      unit.curAp = evoDef.next.ap;
-      unit.curHp = evoDef.next.hp;
-      unit.kw = evoDef.next.kw || unit.kw;
+      unit.evolved2 = true; unit.name = evoDef.next.name; unit.curAp = evoDef.next.ap; unit.curHp = evoDef.next.hp; unit.kw = evoDef.next.kw || unit.kw;
       if (EVO_ART_MAP[evoDef.next.name]) unit.artId = EVO_ART_MAP[evoDef.next.name];
-      playSE('rare');
-      evolvedMsg = `🔥 最終進化！${evoDef.next.name}！`;
-      announce(`最終進化！${evoDef.next.name}！`);
+      playSE('rare'); evolvedMsg = `🔥 最終進化！${evoDef.next.name}！`; announce(`最終進化！${evoDef.next.name}！`);
     } else {
-      playSE('click');
-      evolvedMsg = `⚡ ${unit.name}にエネルギー付与（計${unit.energy}個）`;
+      playSE('click'); evolvedMsg = `⚡ ${unit.name}にエネルギー付与（計${unit.energy}個）`;
     }
 
-    g.log = evolvedMsg;
-    showToast(evolvedMsg);
-    setSelectedAttacker(null);
-    syncGame(g);
+    g.log = evolvedMsg; showToast(evolvedMsg); setSelectedAttacker(null); syncGame(g);
   };
 
-  // --- 手札からプレイ ---
   const playCard = (cardIdx) => {
     if (!isMyTurn) return;
-    const me = game[myKey];
-    const opp = game[oppKey];
-    const card = me.hand[cardIdx];
+    const me = game[myKey]; const opp = game[oppKey]; const card = me.hand[cardIdx];
     if (card.lv > me.lv || card.cost > me.res) return showToast('Lvまたはリソース不足！');
 
     if (card.type === 'PILOT') {
@@ -498,7 +504,6 @@ function App() {
       setPendingTargetAction({ cardIdx, card, mode: 'PILOT' });
       return;
     }
-
     if (card.type === 'CMD' && ['dmg3', 'ball1', 'ball2', 'ball3'].includes(card.effect)) {
       if (opp.field.length === 0 && !opp.base) return showToast('対象がいません！');
       setPendingTargetAction({ cardIdx, card, mode: 'CMD_DMG' });
@@ -736,6 +741,16 @@ function App() {
     setPackCards(drawn); setFlippedIdx({}); playSE('click');
   };
 
+  const openBonusPack = () => {
+    if ((save.bonusTickets || 0) <= 0) return showToast('ボーナスチケットがありません！');
+    const drawn = rollBonusPackOne();
+    const nextInv = { ...save.inventory };
+    drawn.forEach((c) => { nextInv[c.id] = (nextInv[c.id] || 0) + 1; });
+    updateSave({ ...save, bonusTickets: save.bonusTickets - 1, inventory: nextInv });
+    setPackCards(drawn); setFlippedIdx({}); playSE('rare');
+    showToast(`👑 ${drawn[0].name} を獲得！`);
+  };
+
   const flipCard = (idx, rarity) => { if (flippedIdx[idx]) return; setFlippedIdx((p) => ({ ...p, [idx]: true })); playSE(rarity === 'LR' || rarity === 'SR' ? 'rare' : 'flip'); };
   const flipAllCards = () => { packCards.forEach((c, i) => setTimeout(() => { setFlippedIdx((p) => ({ ...p, [i]: true })); if (i === packCards.length - 1 || c.rarity === 'LR') playSE(c.rarity === 'LR' || c.rarity === 'SR' ? 'rare' : 'flip'); }, i * 70)); };
 
@@ -804,21 +819,31 @@ function App() {
           <button onClick={startCpuBattle} className="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 font-black text-lg shadow-lg">⚔️ CPU対戦スタート</button>
           <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦・待機所 ({waitingList.length}人待機中)</button>
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">🎁 パック開封</button>
+            <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">
+              🎁 パック開封 {(save.bonusTickets || 0) > 0 && <span className="ml-1 px-1.5 py-0.5 rounded bg-slate-950 text-amber-300 text-[10px]">👑{save.bonusTickets}</span>}
+            </button>
             <button onClick={() => setScreen('DECK')} className="py-4 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow">🃏 デッキ構築</button>
           </div>
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
-            <div className="text-xs font-bold text-slate-300">🎁 ギフトコード入力（GP受取）</div>
+            <div className="text-xs font-bold text-slate-300">🎁 ギフトコード / ボーナスチケット入力</div>
             <div className="flex gap-2">
-              <input value={giftInput} onChange={(e) => setGiftInput(e.target.value)} placeholder="GCG-1500-XXXX-XX" className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs uppercase font-bold" />
+              <input value={giftInput} onChange={(e) => setGiftInput(e.target.value)} placeholder="GCG-1500-... / GCG-BONUS-..." className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs uppercase font-bold" />
               <button onClick={redeemGiftCode} className="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-black text-xs">受取</button>
             </div>
           </div>
           {isOwner && (
             <div className="bg-slate-900 p-4 rounded-xl border-2 border-amber-500/60 space-y-3">
-              <div className="flex items-center justify-between"><span className="text-xs font-black text-amber-400">👑 オーナー管理</span><button onClick={disableOwner} className="text-[10px] text-slate-400 underline">解除</button></div>
-              <div className="grid grid-cols-4 gap-1.5">{[500, 1500, 3000, 5000].map((amt) => <button key={amt} onClick={() => { setIssuedCode(generateGiftCode(amt)); playSE('click'); }} className="py-2 bg-slate-800 rounded-lg text-xs font-bold">+{amt}</button>)}</div>
-              {issuedCode && <div className="bg-slate-950 p-3 rounded-lg text-center space-y-2"><div className="text-sm font-black text-amber-300 select-all">{issuedCode}</div><button onClick={() => { navigator.clipboard?.writeText(issuedCode); showToast('コピーしました'); }} className="bg-sky-600 px-4 py-1.5 rounded-lg text-xs font-bold">コピー</button></div>}
+              <div className="flex items-center justify-between"><span className="text-xs font-black text-amber-400">👑 オーナー管理：配布コード発行</span><button onClick={disableOwner} className="text-[10px] text-slate-400 underline">解除</button></div>
+              <div className="grid grid-cols-4 gap-1.5">{[500, 1500, 3000, 5000].map((amt) => <button key={amt} onClick={() => { setIssuedCode(generateGiftCode(amt)); playSE('click'); }} className="py-2 bg-slate-800 rounded-lg text-xs font-bold">+{amt}GP</button>)}</div>
+              <button onClick={() => { setIssuedCode(generateBonusTicketCode()); playSE('rare'); }} className="w-full py-2.5 bg-gradient-to-r from-amber-400 to-pink-500 text-slate-950 rounded-lg text-xs font-black">
+                👑 ボーナスパックチケット（1枚入）コード発行
+              </button>
+              {issuedCode && (
+                <div className="bg-slate-950 p-3 rounded-lg text-center space-y-2">
+                  <div className="text-sm font-black text-amber-300 select-all">{issuedCode}</div>
+                  <button onClick={() => { navigator.clipboard?.writeText(issuedCode); showToast('コピーしました'); }} className="bg-sky-600 px-4 py-1.5 rounded-lg text-xs font-bold">コピー</button>
+                </div>
+              )}
             </div>
           )}
           {save.customDecks.length > 0 && (
@@ -833,6 +858,26 @@ function App() {
       {screen === 'PACK' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <h2 className="font-black text-lg">🎁 ブースターパック選択</h2>
+
+          {/* オーナー特別ボーナスパック（1枚入り） */}
+          <div className="p-4 rounded-xl bg-gradient-to-r from-amber-400 via-fuchsia-600 to-indigo-700 space-y-2 shadow-lg border border-amber-200/60">
+            <div className="flex items-center justify-between">
+              <div className="font-black text-sm">👑 オーナーボーナスパック（1枚入）</div>
+              <span className="text-[11px] font-black bg-slate-950/75 px-2 py-0.5 rounded text-amber-300">所持: {save.bonusTickets || 0}枚</span>
+            </div>
+            <div className="text-[11px] opacity-95">別バージョン5枚限定収録（サトシ/ミュウツー/カビゴン/ギャラドス/カイリュー）</div>
+            <div className="flex gap-2 pt-1">
+              <button onClick={openBonusPack} className="flex-1 bg-slate-950 text-amber-300 py-2.5 rounded-lg font-black text-xs">
+                チケット1枚で開封（1枚確定）
+              </button>
+              {isOwner && (
+                <button onClick={() => { updateSave({ ...save, bonusTickets: (save.bonusTickets || 0) + 1 }); showToast('オーナー用チケットを+1しました'); }} className="bg-amber-300 text-slate-950 px-3 py-2.5 rounded-lg font-black text-xs">
+                  +1枚
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="space-y-3">
             {PACKS.map((p) => (
               <div key={p.id} className={`p-4 rounded-xl bg-gradient-to-r ${p.color} space-y-2 shadow-lg`}>
@@ -848,13 +893,13 @@ function App() {
           {packCards.length > 0 && (
             <div className="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-3">
               <div className="flex items-center justify-between"><span className="text-xs font-bold text-amber-300">タップしてめくる！</span><button onClick={flipAllCards} className="bg-sky-600 px-3 py-1 rounded-lg text-xs font-bold">すべてめくる</button></div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className={`grid ${packCards.length === 1 ? 'grid-cols-1 max-w-[160px] mx-auto' : 'grid-cols-3'} gap-2`}>
                 {packCards.map((c, i) => (
                   <div key={i} onClick={() => flipCard(i, c.rarity)} className="flip-wrap h-36 cursor-pointer">
                     <div className={`flip-inner ${flippedIdx[i] ? 'flipped' : ''}`}>
-                      <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2"><div className="text-xs font-black text-sky-300">{c.franchise === 'POKEMON' ? 'PKM' : 'GCG'}</div><div className="text-[8px] text-slate-400 mt-1">TAP</div></div>
+                      <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2"><div className="text-xs font-black text-sky-300">{c.bonusOnly ? 'SP' : c.franchise === 'POKEMON' ? 'PKM' : 'GCG'}</div><div className="text-[8px] text-slate-400 mt-1">TAP</div></div>
                       <div className={`flip-face flip-back rounded-xl bg-slate-900 p-1.5 flex flex-col justify-between ${rarityGlowClass(c.rarity)}`}>
-                        <div className="flex justify-between items-center"><span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-700">{c.rarity === 'C' ? 'N' : c.rarity}</span><span className="text-[9px] text-slate-400">所持:{save.inventory[c.id] || 0}</span></div>
+                        <div className="flex justify-between items-center"><span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-700">{c.bonusOnly ? 'SP' : c.rarity === 'C' ? 'N' : c.rarity}</span><span className="text-[9px] text-slate-400">所持:{save.inventory[c.id] || 0}</span></div>
                         <div className="h-12 my-1"><CardArt id={c.id} art={c.art} color={c.color} /></div>
                         <div className="text-[10px] font-bold leading-tight line-clamp-2">{c.name}</div>
                       </div>
@@ -891,7 +936,7 @@ function App() {
                 <div key={c.id} className="flex items-center gap-2.5 bg-slate-900 p-2 rounded-xl border border-slate-800">
                   <div onClick={() => setInspectCard(c)} className="w-12 h-12 rounded-lg overflow-hidden border border-slate-700 shrink-0 cursor-pointer bg-slate-950"><CardArt id={c.id} art={c.art} color={c.color} /></div>
                   <div onClick={() => setInspectCard(c)} className="flex-1 min-w-0 cursor-pointer">
-                    <div className="font-bold text-xs truncate">{c.name} <span className="text-amber-400">[{c.rarity === 'C' ? 'N' : c.rarity}]</span></div>
+                    <div className="font-bold text-xs truncate">{c.name} <span className="text-amber-400">[{c.bonusOnly ? 'SP' : c.rarity === 'C' ? 'N' : c.rarity}]</span></div>
                     <div className="text-[10px] text-slate-400">Lv.{c.lv} / C.{c.cost} {c.type === 'UNIT' ? `/ AP${c.ap} HP${c.hp}` : c.type === 'BASE' ? `/ HP${c.hp}` : ''} / 所持:{owned}</div>
                     <div className="text-[9px] text-sky-300/90 line-clamp-1 mt-0.5">{c.text}</div>
                   </div>
@@ -1098,7 +1143,7 @@ function App() {
           <div className="bg-slate-900 border-2 border-sky-500 p-5 rounded-2xl max-w-xs w-full space-y-3">
             <div className="h-32 rounded-xl overflow-hidden border border-slate-700 bg-slate-950"><CardArt id={inspectCard.artId || inspectCard.id} art={inspectCard.art} color={inspectCard.color} /></div>
             <div className="text-lg font-black">{inspectCard.name}</div>
-            <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / C.{inspectCard.cost} / {inspectCard.rarity === 'C' ? 'N' : inspectCard.rarity}</div>
+            <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / C.{inspectCard.cost} / {inspectCard.bonusOnly ? 'SP' : inspectCard.rarity === 'C' ? 'N' : inspectCard.rarity}</div>
             <p className="text-sm text-slate-200">{inspectCard.text}</p>
           </div>
         </div>
