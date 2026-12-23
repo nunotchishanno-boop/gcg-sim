@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { doc, setDoc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { CARDS, PACKS, STARTER_DECKS, APP_ID, initFirebase, loadSaveData, persistSaveData, rollPack } from './data';
+import CardArt from './CardArt';
 
-// --- カスタムアニメーションCSS (index.htmlを触らずに適用) ---
+// --- カスタムアニメーションCSS ---
 const CUSTOM_CSS = `
 @keyframes cardShake {
   0%, 100% { transform: translate(0, 0); }
@@ -67,7 +68,6 @@ const startBGM = () => {
       const now = ctx.currentTime;
       const bFreq = bassNotes[bgmStep % bassNotes.length];
       const lFreq = leadNotes[bgmStep % leadNotes.length];
-      // ベースライン
       const bOsc = ctx.createOscillator();
       const bGain = ctx.createGain();
       bOsc.type = 'triangle';
@@ -76,7 +76,6 @@ const startBGM = () => {
       bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       bOsc.connect(bGain); bGain.connect(ctx.destination);
       bOsc.start(now); bOsc.stop(now + 0.24);
-      // リードシンセ
       if (lFreq > 0) {
         const lOsc = ctx.createOscillator();
         const lGain = ctx.createGain();
@@ -166,49 +165,6 @@ const speak = (text, enabled = true) => {
   } catch {}
 };
 
-// --- 機体別SVGアート ---
-const CardArt = ({ art, color }) => {
-  const palette = { BLUE: '#38bdf8', GREEN: '#34d399', WHITE: '#f8fafc', RED: '#fb7185' }[color] || '#94a3b8';
-  return (
-    <svg viewBox="0 0 100 60" className="w-full h-full rounded bg-slate-900">
-      <defs>
-        <linearGradient id={`g-${art}-${color}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={palette} stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#020617" />
-        </linearGradient>
-      </defs>
-      <rect width="100" height="60" fill={`url(#g-${art}-${color})`} />
-      {art === 'pilot' ? (
-        <g>
-          <circle cx="50" cy="26" r="13" fill="none" stroke={palette} strokeWidth="3" />
-          <path d="M32 52 Q50 38 68 52" fill="none" stroke={palette} strokeWidth="3" />
-        </g>
-      ) : art === 'cmd' ? (
-        <g>
-          <polygon points="15,46 50,10 85,46" fill="none" stroke={palette} strokeWidth="3" />
-          <circle cx="50" cy="34" r="6" fill={palette} />
-        </g>
-      ) : art === 'monoeye' ? (
-        <g>
-          <rect x="20" y="22" width="60" height="14" rx="7" fill="#0f172a" stroke={palette} strokeWidth="2" />
-          <circle cx="50" cy="29" r="5" fill="#f43f5e" />
-        </g>
-      ) : art === 'wing' ? (
-        <g>
-          <path d="M50 34 L8 10 L26 34 L50 42 L74 34 L92 10 Z" fill={palette} />
-          <path d="M50 34 L18 46 L50 42 L82 46 Z" fill="#fef08a" opacity="0.8" />
-          <polygon points="50,18 56,30 50,42 44,30" fill="#ef4444" />
-        </g>
-      ) : (
-        <g>
-          <path d="M50 32 L18 14 L32 30 L50 40 L68 30 L82 14 Z" fill={palette} opacity="0.95" />
-          <polygon points="50,18 57,30 50,42 43,30" fill="#ef4444" />
-        </g>
-      )}
-    </svg>
-  );
-};
-
 // --- 初期盤面生成 ---
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const makePlayer = (deckIds) => {
@@ -234,7 +190,7 @@ function App() {
   const [bgmOn, setBgmOn] = useState(true);
   const [voiceOn, setVoiceOn] = useState(true);
 
-  // パック開封 (カード回転状態管理)
+  // パック開封
   const [packCards, setPackCards] = useState([]);
   const [flippedIdx, setFlippedIdx] = useState({});
 
@@ -257,7 +213,7 @@ function App() {
   const [toast, setToast] = useState('');
   const [speechText, setSpeechText] = useState('');
   const [hitUids, setHitUids] = useState([]);
-  const [zoneHit, setZoneHit] = useState(null); // 'TOP' | 'BOTTOM' | null
+  const [zoneHit, setZoneHit] = useState(null);
   const [lrSpawnUid, setLrSpawnUid] = useState(null);
   const [pendingBlock, setPendingBlock] = useState(null);
   const unsubRef = useRef(null);
@@ -724,7 +680,7 @@ function App() {
         </div>
       )}
 
-      {/* パック開封画面 (背表紙→回転→銀/金/虹枠発光) */}
+      {/* パック開封画面 */}
       {screen === 'PACK' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <h2 className="font-black text-lg">🎁 仮想ブースターパック</h2>
@@ -753,7 +709,6 @@ function App() {
                   return (
                     <div key={i} onClick={() => flipCard(i, c.rarity)} className="flip-wrap h-36 cursor-pointer">
                       <div className={`flip-inner ${isFlipped ? 'flipped' : ''}`}>
-                        {/* 背表紙（裏面） */}
                         <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2 shadow">
                           <svg viewBox="0 0 100 60" className="w-12 opacity-90">
                             <path d="M50 38 L10 12 L28 34 L50 48 L72 34 L90 12 Z" fill="#f59e0b" />
@@ -761,13 +716,12 @@ function App() {
                           <div className="text-[10px] font-black tracking-widest text-sky-300 mt-1">GCG</div>
                           <div className="text-[8px] text-slate-400 mt-1">TAP</div>
                         </div>
-                        {/* 表面（R=銀 / SR=金 / LR=虹枠発光） */}
                         <div className={`flip-face flip-back rounded-xl bg-slate-900 p-1.5 flex flex-col justify-between ${rarityGlowClass(c.rarity)}`}>
                           <div className="flex justify-between items-center">
                             <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${c.rarity === 'LR' ? 'bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-white' : c.rarity === 'SR' ? 'bg-amber-400 text-slate-950' : c.rarity === 'R' ? 'bg-slate-200 text-slate-950' : 'bg-slate-700'}`}>{c.rarity}</span>
                             <span className="text-[9px] text-slate-400">所持:{save.inventory[c.id] || 0}</span>
                           </div>
-                          <div className="h-12 my-1"><CardArt art={c.art} color={c.color} /></div>
+                          <div className="h-12 my-1"><CardArt id={c.id} art={c.art} color={c.color} /></div>
                           <div className="text-[10px] font-bold leading-tight line-clamp-2">{c.name}</div>
                         </div>
                       </div>
@@ -840,7 +794,6 @@ function App() {
       {/* バトル画面 */}
       {screen === 'BATTLE' && game && (
         <div className="p-2 max-w-md mx-auto flex flex-col gap-2">
-          {/* 相手ステータス (上半分被弾で震える) */}
           <div className={`flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40 ${zoneHit === 'TOP' ? 'anim-zone-hit border-red-500' : ''}`}>
             <span className="text-xs font-bold text-rose-400">ENEMY</span>
             <div className="flex gap-2.5 text-xs font-black">
@@ -866,7 +819,7 @@ function App() {
                 onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)}
                 className={`p-1.5 rounded-lg border bg-slate-900 transition-all ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker !== null ? 'border-rose-400' : 'border-slate-700'}`}
               >
-                <div className="h-10"><CardArt art={u.art} color={u.color} /></div>
+                <div className="h-10"><CardArt id={u.id} art={u.art} color={u.color} /></div>
                 <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
                 <div className="text-[11px] font-black text-rose-400">AP {u.curAp} / HP {u.curHp}</div>
               </div>
@@ -887,14 +840,14 @@ function App() {
                 onClick={() => isMyTurn && !u.rested ? setSelectedAttacker(selectedAttacker === idx ? null : idx) : setInspectCard(u)}
                 className={`p-1.5 rounded-lg border bg-slate-900 transition-all ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : 'border-sky-500/40'} ${u.rested ? 'opacity-50' : ''}`}
               >
-                <div className="h-10"><CardArt art={u.art} color={u.color} /></div>
+                <div className="h-10"><CardArt id={u.id} art={u.art} color={u.color} /></div>
                 <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
                 <div className="text-[11px] font-black text-sky-400">AP {u.curAp} / HP {u.curHp}</div>
               </div>
             ))}
           </div>
 
-          {/* 自分大型HUD (下半分被弾で震える) */}
+          {/* 自分大型HUD */}
           <div className={`grid grid-cols-3 gap-2 bg-slate-900 p-2.5 rounded-xl border border-sky-500/50 text-center ${zoneHit === 'BOTTOM' ? 'anim-zone-hit border-red-500' : ''}`}>
             <div>
               <div className="text-[10px] text-slate-400">SHIELD</div>
@@ -924,7 +877,7 @@ function App() {
                     <span className="text-amber-400">Lv.{c.lv}</span>
                     <span className="text-emerald-400">C.{c.cost}</span>
                   </div>
-                  <div className="h-10"><CardArt art={c.art} color={c.color} /></div>
+                  <div className="h-10"><CardArt id={c.id} art={c.art} color={c.color} /></div>
                   <div className="text-[10px] font-bold truncate mt-1">{c.name}</div>
                   <div className="text-[9px] text-slate-400 line-clamp-2 mt-0.5">{c.text}</div>
                 </div>
