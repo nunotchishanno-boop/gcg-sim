@@ -37,7 +37,19 @@ const makeCode6 = () => {
   return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 };
 
-// --- カスタムアニメーションCSS（タップ横向き回転を追加） ---
+// --- 武器タイプ判定（ビームサーベル / ビームライフル / バルカン） ---
+const getWeaponType = (card) => {
+  if (!card) return 'rifle';
+  if (card.kw?.includes('先制') || card.effect === 'atkBuff2' || ['exia', 'deathscythe', 'epyon', 'destiny', 'barbatos', 'kowloon'].includes(card.id)) {
+    return 'saber';
+  }
+  if (card.rarity === 'C' || ['zaku2', 'gm', 'leo', 'dagger', 'heavyarms', 'guncannon'].includes(card.id)) {
+    return 'vulcan';
+  }
+  return 'rifle';
+};
+
+// --- カスタムアニメーションCSS ---
 const CUSTOM_CSS = `
 @keyframes cardShake {
   0%, 100% { transform: translate(0, 0); }
@@ -63,7 +75,34 @@ const CUSTOM_CSS = `
   0% { transform: scale(1.25); filter: brightness(2); }
   100% { transform: scale(1); filter: brightness(1); }
 }
-.anim-card-hit { animation: cardShake 0.35s ease-in-out; box-shadow: 0 0 18px rgba(239, 68, 68, 0.95) !important; border-color: #ef4444 !important; background-color: rgba(127, 29, 29, 0.85) !important; }
+@keyframes beamPulse {
+  0% { opacity: 0; stroke-dashoffset: 240; }
+  25% { opacity: 1; stroke-dashoffset: 0; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes explosionBurst {
+  0% { transform: scale(0.25); opacity: 1; }
+  55% { transform: scale(1.25); opacity: 0.95; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes shieldPulse {
+  0% { transform: scale(0.75); opacity: 0; }
+  30% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1.2); opacity: 0; }
+}
+.battle-perspective {
+  perspective: 920px;
+}
+.battle-field-tilt {
+  transform: rotateX(13deg);
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14), rgba(2, 6, 23, 0.96) 72%),
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(148, 163, 184, 0.08) 0 1px, transparent 1px 44px);
+}
+.anim-card-hit { animation: cardShake 0.35s ease-in-out; box-shadow: 0 0 18px rgba(239, 68, 68, 0.95) !important; border-color: #ef4444 !important; }
 .anim-zone-hit { animation: zoneShake 0.35s ease-in-out; }
 .glow-silver { border-color: #e2e8f0 !important; box-shadow: 0 0 14px rgba(226, 232, 240, 0.75); }
 .glow-gold { border-color: #fbbf24 !important; box-shadow: 0 0 18px rgba(251, 191, 36, 0.85); }
@@ -71,6 +110,9 @@ const CUSTOM_CSS = `
 .anim-lr-spawn { animation: lrSpawn 0.7s ease-out, rainbowBorder 1.5s linear infinite; }
 .card-tapped { transform: rotate(90deg) scale(0.82); opacity: 0.65; transition: transform 0.25s ease, opacity 0.25s ease; }
 .card-untapped { transform: rotate(0deg) scale(1); transition: transform 0.25s ease, opacity 0.25s ease; }
+.anim-beam { stroke-dasharray: 240; animation: beamPulse 0.65s ease-out forwards; }
+.anim-explosion { animation: explosionBurst 0.75s ease-out forwards; }
+.anim-shield { animation: shieldPulse 0.85s ease-out forwards; }
 .flip-wrap { perspective: 900px; }
 .flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
 .flip-inner.flipped { transform: rotateY(180deg); }
@@ -138,14 +180,22 @@ const playSE = (type) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
-    if (type === 'beam') {
+    if (type === 'saber') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1600, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.19);
+      gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+      osc.start(now); osc.stop(now + 0.22);
+    } else if (type === 'vulcan') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(560, now); osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+      gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now); osc.stop(now + 0.1);
+    } else if (type === 'beam') {
       osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1250, now); osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
       gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.start(now); osc.stop(now + 0.25);
     } else if (type === 'boom') {
-      osc.type = 'square'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(35, now + 0.3);
-      gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      osc.start(now); osc.stop(now + 0.33);
+      osc.type = 'square'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(35, now + 0.34);
+      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.start(now); osc.stop(now + 0.37);
     } else if (type === 'rare') {
       osc.type = 'triangle';
       [523, 659, 784, 1046, 1318].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.07));
@@ -156,9 +206,9 @@ const playSE = (type) => {
       gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.start(now); osc.stop(now + 0.11);
     } else if (type === 'block') {
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(280, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.13);
-      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.start(now); osc.stop(now + 0.16);
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(280, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.15);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.start(now); osc.stop(now + 0.18);
     } else {
       osc.type = 'sine'; osc.frequency.setValueAtTime(480, now); osc.frequency.exponentialRampToValueAtTime(860, now + 0.09);
       gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
@@ -204,6 +254,88 @@ const initSaveWithProfile = () => {
   return base;
 };
 
+// --- 戦場カード（半透明イラスト重ね＆カラー/白黒攻撃可否判定） ---
+function BattlefieldCard({
+  unit,
+  isMine,
+  canAttackNow,
+  isSelected,
+  isHit,
+  isExploding,
+  isShielded,
+  isLrSpawn,
+  isTargetable,
+  onClick,
+}) {
+  const showColor = isMine ? canAttackNow : true;
+
+  return (
+    <div
+      onClick={onClick}
+      className={`relative p-1.5 rounded-xl border bg-slate-900/95 overflow-hidden select-none cursor-pointer transition-all ${
+        unit.rested ? 'card-tapped border-slate-600' : 'card-untapped'
+      } ${isHit ? 'anim-card-hit' : ''} ${isLrSpawn ? 'anim-lr-spawn' : ''} ${
+        isSelected
+          ? 'border-amber-400 ring-2 ring-amber-400'
+          : isTargetable
+          ? 'border-rose-400 ring-1 ring-rose-400'
+          : canAttackNow && isMine
+          ? 'border-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.45)]'
+          : 'border-slate-700'
+      }`}
+    >
+      {/* カード全面に半透明イラストを敷く */}
+      <div className={`absolute inset-0 pointer-events-none transition-all ${showColor ? 'grayscale-0 opacity-45' : 'grayscale opacity-20'}`}>
+        <CardArt id={unit.id} art={unit.art} color={unit.color} />
+      </div>
+
+      {/* コンテンツ層 */}
+      <div className={`relative z-10 transition-all ${showColor ? 'grayscale-0' : 'grayscale opacity-70'}`}>
+        <div className="h-10 relative rounded overflow-hidden border border-white/10">
+          <CardArt id={unit.id} art={unit.art} color={unit.color} />
+          {unit.linked && (
+            <span className="absolute top-0 left-0 bg-amber-500 text-slate-950 text-[7px] px-1 rounded font-black">LINK</span>
+          )}
+          {unit.summonedThisTurn && !unit.rested && (
+            <span className="absolute bottom-0 right-0 bg-slate-950/90 text-[8px] px-1 rounded text-slate-300 font-bold">待機</span>
+          )}
+          {unit.rested && (
+            <span className="absolute bottom-0 right-0 bg-rose-950/90 text-[8px] px-1 rounded text-rose-300 font-bold">TAP</span>
+          )}
+        </div>
+        <div className="text-[10px] font-bold truncate mt-1 drop-shadow">{unit.name}</div>
+        <div className={`text-[11px] font-black drop-shadow ${isMine ? 'text-sky-300' : 'text-rose-300'}`}>
+          AP {unit.curAp} / HP {unit.curHp}
+        </div>
+      </div>
+
+      {/* 撃破時 爆発エフェクト */}
+      {isExploding && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none anim-explosion">
+          <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_0_16px_rgba(251,146,60,0.95)]">
+            <polygon
+              points="50,4 62,32 94,24 72,48 96,70 64,68 56,96 42,68 10,76 28,50 4,28 36,34"
+              fill="#f97316"
+              stroke="#fef08a"
+              strokeWidth="4"
+            />
+            <circle cx="50" cy="50" r="18" fill="#ffffff" opacity="0.9" />
+          </svg>
+        </div>
+      )}
+
+      {/* シールド防御エフェクト */}
+      {isShielded && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none anim-shield">
+          <div className="w-full h-full rounded-xl border-2 border-sky-300 bg-sky-400/25 shadow-[inset_0_0_18px_rgba(125,211,252,0.9)] flex items-center justify-center">
+            <span className="text-lg drop-shadow">🛡️</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function App() {
   const [screen, setScreen] = useState('OP');
   const [save, setSave] = useState(initSaveWithProfile);
@@ -242,6 +374,9 @@ function App() {
   const [toast, setToast] = useState('');
   const [speechText, setSpeechText] = useState('');
   const [hitUids, setHitUids] = useState([]);
+  const [explodingUids, setExplodingUids] = useState([]);
+  const [shieldedUids, setShieldedUids] = useState([]);
+  const [attackFx, setAttackFx] = useState(null);
   const [zoneHit, setZoneHit] = useState(null);
   const [lrSpawnUid, setLrSpawnUid] = useState(null);
   const [pendingBlock, setPendingBlock] = useState(null);
@@ -261,6 +396,24 @@ function App() {
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2300); };
   const announce = (text) => { setSpeechText(text); speak(text, voiceOn); };
+
+  const triggerWeaponFx = (weapon, dir, lane = 1) => {
+    setAttackFx({ weapon, dir, lane, key: Date.now() });
+    setTimeout(() => setAttackFx(null), 680);
+  };
+
+  const triggerExplosions = (uids) => {
+    if (!uids.length) return;
+    setExplodingUids(uids);
+    setTimeout(() => setExplodingUids([]), 780);
+  };
+
+  const triggerShields = (uids) => {
+    if (!uids.length) return;
+    setShieldedUids(uids);
+    setTimeout(() => setShieldedUids([]), 880);
+  };
+
   const triggerUnitHit = (uids) => { setHitUids(uids); setTimeout(() => setHitUids([]), 420); };
   const triggerZoneHit = (zone) => { setZoneHit(zone); setTimeout(() => setZoneHit(null), 420); };
   const triggerLrSpawn = (uid) => { setLrSpawnUid(uid); setTimeout(() => setLrSpawnUid(null), 1100); };
@@ -424,11 +577,9 @@ function App() {
     }
   };
 
-  // --- バトル操作（召喚酔い・リンク即行動・タップ/アンタップ） ---
   const myKey = onlineRole || 'P1';
   const oppKey = myKey === 'P1' ? 'P2' : 'P1';
   const isMyTurn = game && game.active === myKey && !game.winner && !pendingBlock;
-
   const canUnitAttack = (u) => u && !u.rested && !u.summonedThisTurn;
 
   const playCard = (cardIdx) => {
@@ -443,56 +594,45 @@ function App() {
     me.hand.splice(cardIdx, 1);
 
     if (card.type === 'UNIT') {
-      // 出したターンは原則攻撃不可 (summonedThisTurn: true)
       const deployed = { ...card, curHp: card.hp, curAp: card.ap, rested: false, summonedThisTurn: true, linked: false };
       me.field.push(deployed);
-      if (card.rarity === 'LR') {
-        playSE('rare'); triggerLrSpawn(deployed.uid);
-        announce(`レジェンド降臨！${card.name}、出る！`);
-      } else {
-        playSE('click');
-        announce(`${card.name}、出撃！配備ターンは待機状態だ！`);
-      }
+      if (card.rarity === 'LR') { playSE('rare'); triggerLrSpawn(deployed.uid); announce(`レジェンド降臨！${card.name}、出る！`); }
+      else { playSE('click'); announce(`${card.name}、出撃！`); }
       const damagedOpp = [];
       if (card.effect === 'aoe1') opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); });
       if (card.effect === 'aoe2') { playSE('boom'); opp.field.forEach((u) => { u.curHp -= 2; damagedOpp.push(u.uid); }); }
       if (card.effect === 'ping1' && opp.field[0]) { opp.field[0].curHp -= 1; damagedOpp.push(opp.field[0].uid); }
       if (card.effect === 'heal1') { me.shields = Math.min(6, me.shields + 1); showToast('シールド +1 回復！'); }
+      const deadOpp = opp.field.filter((u) => u.curHp <= 0).map((u) => u.uid);
       if (damagedOpp.length) triggerUnitHit(damagedOpp);
+      if (deadOpp.length) { playSE('boom'); triggerExplosions(deadOpp); }
       opp.field = opp.field.filter((u) => u.curHp > 0);
-      g.log = `${card.name} を配備（このターンは攻撃不可・パイロットリンクで即行動可）`;
+      g.log = `${card.name} を配備（パイロットリンクで即行動可）`;
     } else if (card.type === 'PILOT') {
       if (me.field.length === 0) {
-        me.res += card.cost;
-        me.hand.splice(cardIdx, 0, card);
+        me.res += card.cost; me.hand.splice(cardIdx, 0, card);
         return showToast('リンク先の機体が場にいません！');
       }
-      // まだ待機中（出したばかり）の機体を優先してリンク
-      let target = [...me.field].reverse().find((u) => u.summonedThisTurn || u.rested) || me.field[me.field.length - 1];
-      target.curAp += card.ap;
-      target.curHp += card.hp;
-      target.linked = true;
-      // パイロットリンク時のみ即行動可能（アンタップ＆召喚酔い解除）
-      target.summonedThisTurn = false;
-      target.rested = false;
-      playSE('rare');
-      announce(`リンク成立！${card.name}、${target.name}に搭乗！即行動可能！`);
-      g.log = `${card.name} が ${target.name} にリンク！即アタック可能になった！`;
+      const target = [...me.field].reverse().find((u) => u.summonedThisTurn || u.rested) || me.field[me.field.length - 1];
+      target.curAp += card.ap; target.curHp += card.hp; target.linked = true;
+      target.summonedThisTurn = false; target.rested = false;
+      playSE('rare'); announce(`リンク成立！${card.name}、${target.name}に搭乗！`);
+      g.log = `${card.name} が ${target.name} にリンク！即攻撃可能！`;
     } else if (card.type === 'CMD') {
-      playSE('beam');
-      announce(`コマンド発動！${card.name}！`);
+      playSE('beam'); triggerWeaponFx('rifle', 'up', 1); announce(`コマンド発動！${card.name}！`);
       const damagedOpp = [];
       if (card.effect === 'dmg3' && opp.field[0]) { opp.field[0].curHp -= 3; damagedOpp.push(opp.field[0].uid); }
       if (card.effect === 'aoe1') opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); });
       if (card.effect === 'heal1') { me.shields = Math.min(6, me.shields + 1); showToast('シールド +1 回復！'); }
       if (card.effect === 'draw2') { for (let i = 0; i < 2; i++) if (me.deck.length) me.hand.push(me.deck.shift()); }
       if (card.effect === 'buffAll2') me.field.forEach((u) => (u.curAp += 2));
+      const deadOpp = opp.field.filter((u) => u.curHp <= 0).map((u) => u.uid);
       if (damagedOpp.length) triggerUnitHit(damagedOpp);
+      if (deadOpp.length) { playSE('boom'); triggerExplosions(deadOpp); }
       opp.field = opp.field.filter((u) => u.curHp > 0);
       g.log = `${card.name} を発動しました。`;
     } else if (card.type === 'BASE') {
-      playSE('click');
-      if (me.deck.length) me.hand.push(me.deck.shift());
+      playSE('click'); if (me.deck.length) me.hand.push(me.deck.shift());
       announce(`${card.name}、配備完了！`);
       g.log = `${card.name} を配備し1枚ドローしました。`;
     }
@@ -507,27 +647,44 @@ function App() {
     const atk = me.field[selectedAttacker];
     if (!canUnitAttack(atk)) return;
 
-    // 攻撃時にタップ（横向き）
+    const weapon = getWeaponType(atk);
+    const lane = targetIdx === 'SHIELD' ? 1 : targetIdx % 3;
     atk.rested = true;
-    playSE('beam');
+    playSE(weapon);
+    triggerWeaponFx(weapon, 'up', lane);
     if (atk.effect === 'atkBuff2') atk.curAp += 2;
 
     if (targetIdx === 'SHIELD') {
-      opp.shields -= 1;
-      playSE('boom'); triggerZoneHit('TOP');
-      announce(`${atk.name}のダイレクトアタック！相手シールドを破壊！`);
-      g.log = `${atk.name} のダイレクトアタック！（タップ）残り相手シールド ${Math.max(0, opp.shields)}`;
-      if (opp.shields <= 0) { g.winner = myKey; announce('作戦成功！我々の勝利だ！'); }
+      if (opp.shields <= 0) {
+        g.winner = myKey;
+        playSE('boom'); triggerZoneHit('TOP');
+        announce(`${atk.name}のフィニッシュブロー！我々の勝利だ！`);
+        g.log = `${atk.name} のトドメの一撃！勝利！`;
+      } else {
+        opp.shields -= 1;
+        playSE('boom'); triggerZoneHit('TOP');
+        announce(`${atk.name}のダイレクトアタック！相手シールドを破壊！`);
+        g.log = opp.shields <= 0
+          ? `${atk.name} が最後のシールドを破壊！あと1回の攻撃で勝利！`
+          : `${atk.name} のダイレクトアタック！残り相手シールド ${opp.shields}`;
+      }
     } else {
       const def = opp.field[targetIdx];
       def.curHp -= atk.curAp;
       const firstStrikeKill = atk.kw?.includes('先制') && def.curHp <= 0;
       const hitList = [def.uid];
       if (!firstStrikeKill) { atk.curHp -= def.curAp; hitList.push(atk.uid); }
-      if (def.curHp <= 0 || atk.curHp <= 0) playSE('boom');
+
+      const deadList = [];
+      if (def.curHp <= 0) deadList.push(def.uid);
+      if (atk.curHp <= 0) deadList.push(atk.uid);
+
       triggerUnitHit(hitList);
-      announce(firstStrikeKill ? `${atk.name}の先制攻撃で撃破！` : `${atk.name}、${def.name}へ攻撃！`);
-      g.log = `${atk.name}（タップ）が ${def.name} に攻撃！${firstStrikeKill ? '（先制撃破！）' : ''}`;
+      if (deadList.length) { playSE('boom'); triggerExplosions(deadList); }
+
+      const weaponLabel = weapon === 'saber' ? 'ビームサーベル' : weapon === 'vulcan' ? 'バルカン' : 'ビームライフル';
+      announce(firstStrikeKill ? `${atk.name}の${weaponLabel}先制撃破！` : `${atk.name}、${weaponLabel}で攻撃！`);
+      g.log = `${atk.name}（${weaponLabel}）→ ${def.name}${deadList.includes(def.uid) ? ' 撃破！' : ''}`;
       me.field = me.field.filter((u) => u.curHp > 0);
       opp.field = opp.field.filter((u) => u.curHp > 0);
     }
@@ -535,7 +692,6 @@ function App() {
     syncGame(g);
   };
 
-  // 次のターン開始時に全ユニットをアンタップ＆召喚酔い解除
   const endTurn = () => {
     if (!isMyTurn) return;
     const g = structuredClone(game);
@@ -545,10 +701,7 @@ function App() {
     nextP.maxRes = Math.min(10, nextP.maxRes + 1);
     nextP.res = nextP.maxRes;
     nextP.lv = Math.min(10, nextP.lv + 1);
-    nextP.field.forEach((u) => {
-      u.rested = false;
-      u.summonedThisTurn = false;
-    });
+    nextP.field.forEach((u) => { u.rested = false; u.summonedThisTurn = false; });
     if (nextP.deck.length) nextP.hand.push(nextP.deck.shift());
     g.log = `ターン ${g.turn}：相手のターン（アンタップ）`;
     setSelectedAttacker(null);
@@ -562,10 +715,7 @@ function App() {
       g.P1.maxRes = Math.min(10, g.P1.maxRes + 1);
       g.P1.res = g.P1.maxRes;
       g.P1.lv = Math.min(10, g.P1.lv + 1);
-      g.P1.field.forEach((u) => {
-        u.rested = false;
-        u.summonedThisTurn = false;
-      });
+      g.P1.field.forEach((u) => { u.rested = false; u.summonedThisTurn = false; });
       if (g.P1.deck.length) g.P1.hand.push(g.P1.deck.shift());
       g.log = 'あなたのターン開始！全機アンタップ！';
     }
@@ -579,20 +729,34 @@ function App() {
     if (atk) {
       if (blockerIdx !== null && g.P1.field[blockerIdx]) {
         const blk = g.P1.field[blockerIdx];
-        blk.rested = true; // ブロック時もタップ
+        blk.rested = true;
         blk.curHp -= atk.curAp;
         atk.curHp -= blk.curAp;
-        playSE('block'); triggerUnitHit([blk.uid, atk.uid]);
-        announce(`${blk.name}で攻撃をブロック！`);
-        g.log = `${blk.name}（タップ）が ${atk.name} の攻撃をブロック！`;
+        playSE('block');
+        triggerShields([blk.uid]);
+        triggerUnitHit([blk.uid, atk.uid]);
+        const deadList = [];
+        if (blk.curHp <= 0) deadList.push(blk.uid);
+        if (atk.curHp <= 0) deadList.push(atk.uid);
+        if (deadList.length) { playSE('boom'); triggerExplosions(deadList); }
+        announce(`${blk.name}がシールド展開でブロック！`);
+        g.log = `${blk.name}（シールド防御）が ${atk.name} を迎撃！`;
         g.P1.field = g.P1.field.filter((u) => u.curHp > 0);
         g.P2.field = g.P2.field.filter((u) => u.curHp > 0);
       } else {
-        g.P1.shields -= 1;
-        playSE('boom'); triggerZoneHit('BOTTOM');
-        announce('シールドに被弾！');
-        g.log = `${atk.name} の攻撃を受けた！残りシールド ${Math.max(0, g.P1.shields)}`;
-        if (g.P1.shields <= 0) { g.winner = 'P2'; announce('シールド喪失…撤退する！'); }
+        if (g.P1.shields <= 0) {
+          g.winner = 'P2';
+          playSE('boom'); triggerZoneHit('BOTTOM');
+          announce('ダイレクトヒット…撤退する！');
+          g.log = `${atk.name} のトドメの一撃を受けた…敗北。`;
+        } else {
+          g.P1.shields -= 1;
+          playSE('boom'); triggerZoneHit('BOTTOM');
+          announce('シールドに被弾！');
+          g.log = g.P1.shields <= 0
+            ? `${atk.name} に最後のシールドを破壊された！次は負け！`
+            : `${atk.name} の攻撃を受けた！残りシールド ${g.P1.shields}`;
+        }
       }
     }
     setPendingBlock(null);
@@ -611,24 +775,33 @@ function App() {
         cpu.res -= c.cost;
         const deployed = { ...c, curHp: c.hp, curAp: c.ap, rested: false, summonedThisTurn: true, linked: false };
         cpu.field.push(deployed);
-        if (c.rarity === 'LR') {
-          playSE('rare'); triggerLrSpawn(deployed.uid);
-          announce(`敵のレジェンド機体、${c.name}が出現！`);
-        }
+        if (c.rarity === 'LR') { playSE('rare'); triggerLrSpawn(deployed.uid); announce(`敵のレジェンド機体、${c.name}が出現！`); }
       }
-      // CPUも出したターンは原則攻撃不可
       const attacker = cpu.field.find((u) => !u.rested && !u.summonedThisTurn);
       if (attacker) {
+        const weapon = getWeaponType(attacker);
         attacker.rested = true;
+        playSE(weapon);
+        triggerWeaponFx(weapon, 'down', 1);
         const blockers = pl.field.map((u, i) => ({ u, i })).filter(({ u }) => !u.rested && u.kw?.includes('ブロッカー'));
         if (blockers.length > 0) {
           playSE('block');
+          triggerShields(blockers.map(({ u }) => u.uid));
           setPendingBlock({ state: g, attackerUid: attacker.uid, attackerName: attacker.name, attackerAp: attacker.curAp, blockers });
           return;
         }
-        playSE('boom'); pl.shields -= 1; triggerZoneHit('BOTTOM');
-        announce(`敵の${attacker.name}から攻撃！シールドにダメージ！`);
-        if (pl.shields <= 0) { g.winner = 'P2'; announce('シールド喪失…敗北した…'); }
+        if (pl.shields <= 0) {
+          g.winner = 'P2';
+          playSE('boom'); triggerZoneHit('BOTTOM');
+          announce('ダイレクトヒット…敗北した…');
+          g.log = `敵の${attacker.name}からトドメの一撃を受けた…`;
+        } else {
+          playSE('boom'); pl.shields -= 1; triggerZoneHit('BOTTOM');
+          announce(`敵の${attacker.name}から攻撃！シールドにダメージ！`);
+          g.log = pl.shields <= 0
+            ? `最後のシールドを破壊された！次の攻撃を通されると敗北！`
+            : `敵の${attacker.name}の攻撃！残りシールド ${pl.shields}`;
+        }
       }
       finishCpuTurn(g);
     }, 900);
@@ -866,10 +1039,7 @@ function App() {
           <div className="bg-slate-900 p-3.5 rounded-xl border border-sky-500/40 space-y-2">
             <div className="text-xs font-bold text-sky-400">👤 自分のプロフィール（フレンド登録用）</div>
             <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg">
-              <div>
-                <div className="text-[10px] text-slate-400">あなたのID</div>
-                <div className="text-lg font-black tracking-widest text-amber-400 select-all">{save.playerId}</div>
-              </div>
+              <div><div className="text-[10px] text-slate-400">あなたのID</div><div className="text-lg font-black tracking-widest text-amber-400 select-all">{save.playerId}</div></div>
               <button onClick={() => { navigator.clipboard?.writeText(save.playerId); showToast('自分のIDをコピーしました！'); }} className="bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-bold">📋 IDコピー</button>
             </div>
             <input value={save.playerName} onChange={(e) => updateSave({ ...save, playerName: e.target.value })} maxLength={12} placeholder="あなたのプレイヤー名" className="w-full bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold" />
@@ -916,6 +1086,7 @@ function App() {
         </div>
       )}
 
+      {/* 俯瞰バトル画面 */}
       {screen === 'BATTLE' && game && (
         <div className="p-2 max-w-md mx-auto flex flex-col gap-2">
           <div className={`flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40 ${zoneHit === 'TOP' ? 'anim-zone-hit border-red-500' : ''}`}>
@@ -932,61 +1103,94 @@ function App() {
           </div>
 
           {selectedAttacker !== null && (
-            <button onClick={() => attackTarget('SHIELD')} className="w-full py-2 bg-rose-600 rounded-lg font-black text-xs animate-pulse">🎯 相手シールドへダイレクトアタック！</button>
+            <button onClick={() => attackTarget('SHIELD')} className={`w-full py-2 rounded-lg font-black text-xs animate-pulse ${game[oppKey].shields <= 0 ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'}`}>
+              {game[oppKey].shields <= 0 ? '💥 トドメの一撃！相手プレイヤーへ攻撃！' : '🎯 相手シールドへダイレクトアタック！'}
+            </button>
           )}
 
-          {/* 相手フィールド（タップ中は横向き表示） */}
-          <div className="grid grid-cols-3 gap-1.5 min-h-[104px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
-            {game[oppKey].field.map((u, idx) => (
-              <div
-                key={u.uid}
-                onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)}
-                className={`p-1.5 rounded-lg border bg-slate-900 ${u.rested ? 'card-tapped border-slate-600' : 'card-untapped'} ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker !== null ? 'border-rose-400' : 'border-slate-700'}`}
-              >
-                <div className="h-10 relative">
-                  <CardArt id={u.id} art={u.art} color={u.color} />
-                  {u.summonedThisTurn && <span className="absolute bottom-0 right-0 bg-slate-900/90 text-[8px] px-1 rounded text-amber-300 font-bold">待機</span>}
-                </div>
-                <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
-                <div className="text-[11px] font-black text-rose-400">AP {u.curAp} / HP {u.curHp}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-slate-900 py-1.5 px-3 rounded-lg border border-slate-800 space-y-0.5">
-            {speechText && <div className="text-[11px] font-bold text-amber-300 truncate">💬 「{speechText}」</div>}
-            <div className="text-[10px] text-sky-300 truncate">{game.log}</div>
-          </div>
-
-          {/* 自分フィールド（タップ横向き・召喚酔い表示・リンク表示） */}
-          <div className="grid grid-cols-3 gap-1.5 min-h-[104px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
-            {game[myKey].field.map((u, idx) => {
-              const ready = canUnitAttack(u);
-              return (
-                <div
-                  key={u.uid}
-                  onClick={() => {
-                    if (isMyTurn && ready) {
-                      setSelectedAttacker(selectedAttacker === idx ? null : idx);
-                    } else if (isMyTurn && u.summonedThisTurn) {
-                      showToast('出したターンは攻撃できません（パイロットリンクで即行動可）');
-                    } else {
-                      setInspectCard(u);
+          {/* 俯瞰フィールドコンテナ + 武器弾道オーバーレイ */}
+          <div className="battle-perspective relative">
+            <div className="battle-field-tilt rounded-2xl border border-sky-500/35 p-2 space-y-2 shadow-[0_18px_40px_rgba(0,0,0,0.75)] relative overflow-hidden">
+              {attackFx && (
+                <svg key={attackFx.key} viewBox="0 0 300 220" className="absolute inset-0 w-full h-full pointer-events-none z-30">
+                  {(() => {
+                    const x = [52, 150, 248][attackFx.lane] || 150;
+                    const y1 = attackFx.dir === 'up' ? 196 : 24;
+                    const y2 = attackFx.dir === 'up' ? 28 : 192;
+                    if (attackFx.weapon === 'saber') {
+                      return (
+                        <g>
+                          <path d={`M ${x - 36} ${y1} Q ${x + 36} ${(y1 + y2) / 2} ${x - 10} ${y2}`} fill="none" stroke="#f43f5e" strokeWidth="14" strokeLinecap="round" className="anim-beam" />
+                          <path d={`M ${x - 36} ${y1} Q ${x + 36} ${(y1 + y2) / 2} ${x - 10} ${y2}`} fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" className="anim-beam" />
+                        </g>
+                      );
                     }
-                  }}
-                  className={`p-1.5 rounded-lg border bg-slate-900 ${u.rested ? 'card-tapped border-slate-600' : 'card-untapped'} ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : ready ? 'border-sky-400' : 'border-slate-700 opacity-75'}`}
-                >
-                  <div className="h-10 relative">
-                    <CardArt id={u.id} art={u.art} color={u.color} />
-                    {u.linked && <span className="absolute top-0 left-0 bg-amber-500 text-slate-950 text-[7px] px-1 rounded font-black">LINK</span>}
-                    {u.summonedThisTurn && !u.rested && <span className="absolute bottom-0 right-0 bg-slate-950/90 text-[8px] px-1 rounded text-slate-300 font-bold">待機</span>}
-                    {u.rested && <span className="absolute bottom-0 right-0 bg-rose-950/90 text-[8px] px-1 rounded text-rose-300 font-bold">TAP</span>}
-                  </div>
-                  <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
-                  <div className="text-[11px] font-black text-sky-400">AP {u.curAp} / HP {u.curHp}</div>
-                </div>
-              );
-            })}
+                    if (attackFx.weapon === 'vulcan') {
+                      return [-14, 0, 14].map((dx, i) => (
+                        <line key={i} x1={x + dx} y1={y1} x2={x + dx * 1.4} y2={y2} stroke="#facc15" strokeWidth="5" strokeDasharray="10 8" className="anim-beam" />
+                      ));
+                    }
+                    return (
+                      <g>
+                        <line x1={x} y1={y1} x2={x} y2={y2} stroke="#38bdf8" strokeWidth="12" strokeLinecap="round" className="anim-beam" />
+                        <line x1={x} y1={y1} x2={x} y2={y2} stroke="#ffffff" strokeWidth="4" strokeLinecap="round" className="anim-beam" />
+                      </g>
+                    );
+                  })()}
+                </svg>
+              )}
+
+              {/* 相手フィールド */}
+              <div className="grid grid-cols-3 gap-1.5 min-h-[104px]">
+                {game[oppKey].field.map((u, idx) => (
+                  <BattlefieldCard
+                    key={u.uid}
+                    unit={u}
+                    isMine={false}
+                    canAttackNow={false}
+                    isSelected={false}
+                    isHit={hitUids.includes(u.uid)}
+                    isExploding={explodingUids.includes(u.uid)}
+                    isShielded={shieldedUids.includes(u.uid)}
+                    isLrSpawn={lrSpawnUid === u.uid}
+                    isTargetable={selectedAttacker !== null}
+                    onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)}
+                  />
+                ))}
+              </div>
+
+              {/* 中央ライン（ボイス＆ログ） */}
+              <div className="bg-slate-950/85 py-1.5 px-3 rounded-lg border border-sky-500/30 space-y-0.5 text-center">
+                {speechText && <div className="text-[11px] font-bold text-amber-300 truncate">💬 「{speechText}」</div>}
+                <div className="text-[10px] text-sky-300 truncate">{game.log}</div>
+              </div>
+
+              {/* 自分フィールド */}
+              <div className="grid grid-cols-3 gap-1.5 min-h-[104px]">
+                {game[myKey].field.map((u, idx) => {
+                  const ready = isMyTurn && canUnitAttack(u);
+                  return (
+                    <BattlefieldCard
+                      key={u.uid}
+                      unit={u}
+                      isMine={true}
+                      canAttackNow={ready}
+                      isSelected={selectedAttacker === idx}
+                      isHit={hitUids.includes(u.uid)}
+                      isExploding={explodingUids.includes(u.uid)}
+                      isShielded={shieldedUids.includes(u.uid)}
+                      isLrSpawn={lrSpawnUid === u.uid}
+                      isTargetable={false}
+                      onClick={() => {
+                        if (ready) setSelectedAttacker(selectedAttacker === idx ? null : idx);
+                        else if (isMyTurn && u.summonedThisTurn) showToast('出したターンは攻撃不可（パイロットリンクで即行動可）');
+                        else setInspectCard(u);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           <div className={`grid grid-cols-3 gap-2 bg-slate-900 p-2.5 rounded-xl border border-sky-500/50 text-center ${zoneHit === 'BOTTOM' ? 'anim-zone-hit border-red-500' : ''}`}>
@@ -1003,14 +1207,14 @@ function App() {
             {game[myKey].hand.map((c, idx) => {
               const canPlay = isMyTurn && c.lv <= game[myKey].lv && c.cost <= game[myKey].res;
               return (
-                <div key={c.uid} onClick={() => playCard(idx)} className={`min-w-[104px] p-2 rounded-xl border ${canPlay ? 'border-emerald-400 bg-slate-900' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
-                  <div className="flex justify-between text-[10px] font-black mb-1">
+                <div key={c.uid} onClick={() => playCard(idx)} className={`min-w-[104px] p-2 rounded-xl border relative overflow-hidden ${canPlay ? 'border-emerald-400 bg-slate-900' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
+                  <div className="flex justify-between text-[10px] font-black mb-1 relative z-10">
                     <span className="text-amber-400">Lv.{c.lv}</span>
                     <span className="text-emerald-400">C.{c.cost}</span>
                   </div>
-                  <div className="h-10"><CardArt id={c.id} art={c.art} color={c.color} /></div>
-                  <div className="text-[10px] font-bold truncate mt-1">{c.name}</div>
-                  <div className="text-[9px] text-slate-400 line-clamp-2 mt-0.5">{c.text}</div>
+                  <div className="h-10 relative z-10"><CardArt id={c.id} art={c.art} color={c.color} /></div>
+                  <div className="text-[10px] font-bold truncate mt-1 relative z-10">{c.name}</div>
+                  <div className="text-[9px] text-slate-400 line-clamp-2 mt-0.5 relative z-10">{c.text}</div>
                 </div>
               );
             })}
@@ -1052,7 +1256,7 @@ function App() {
             <div className="text-sm font-bold">{pendingBlock.attackerName} (AP {pendingBlock.attackerAp}) の攻撃！</div>
             <div className="space-y-2">
               {pendingBlock.blockers.map(({ u, i }) => (
-                <button key={u.uid} onClick={() => resolveBlock(i)} className="w-full py-2.5 bg-sky-600 rounded-xl font-bold text-xs">{u.name} (AP {u.curAp}/HP {u.curHp}) でブロック</button>
+                <button key={u.uid} onClick={() => resolveBlock(i)} className="w-full py-2.5 bg-sky-600 rounded-xl font-bold text-xs">🛡️ {u.name} (AP {u.curAp}/HP {u.curHp}) でシールド防御</button>
               ))}
               <button onClick={() => resolveBlock(null)} className="w-full py-2.5 bg-slate-800 rounded-xl font-bold text-xs text-slate-300">ブロックしない（シールドで受ける）</button>
             </div>
