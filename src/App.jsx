@@ -49,6 +49,98 @@ const isPilotLink = (pilotCard, unit) => {
   return list.includes(unit.id);
 };
 
+// カード詳細モーダル用：リンク相手（パイロット側／ユニット側）を人間が読める形で返す
+const getLinkSummary = (card) => {
+  if (!card) return 'なし';
+  if (card.type === 'PILOT') {
+    if (card.linkAllPokemon || card.id === 'pk_satoshi' || card.id === 'pk_satoshi_pikachu') {
+      return '全ポケモン（即行動）';
+    }
+    const ids = Array.isArray(card.linkUnits) && card.linkUnits.length > 0
+      ? card.linkUnits
+      : (LINK_MAP[card.id] || []);
+    if (!ids.length) return 'なし';
+    return ids.map((id) => CARDS[id]?.name || id).join(' / ');
+  }
+  if (card.type === 'UNIT') {
+    const pilots = Object.values(CARDS).filter((c) => c.type === 'PILOT' && isPilotLink(c, card));
+    return pilots.length ? pilots.map((p) => p.name).join(' / ') : 'なし';
+  }
+  return 'なし';
+};
+
+// 長押し＋通常タップを両立するハンドラ生成
+function useLongPressHandlers({ onLongPress, onClick, delay = 450 }) {
+  const timerRef = useRef(null);
+  const longPressedRef = useRef(false);
+  const startPosRef = useRef({ x: 0, y: 0 });
+
+  const clearTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearTimer, []);
+
+  const start = (clientX, clientY) => {
+    longPressedRef.current = false;
+    startPosRef.current = { x: clientX, y: clientY };
+    clearTimer();
+    timerRef.current = setTimeout(() => {
+      longPressedRef.current = true;
+      onLongPress?.();
+    }, delay);
+  };
+
+  const move = (clientX, clientY) => {
+    if (!timerRef.current) return;
+    if (Math.hypot(clientX - startPosRef.current.x, clientY - startPosRef.current.y) > 12) {
+      clearTimer();
+    }
+  };
+
+  const end = () => {
+    clearTimer();
+  };
+
+  const handleClick = (e) => {
+    if (longPressedRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      longPressedRef.current = false;
+      return;
+    }
+    onClick?.(e);
+  };
+
+  return {
+    onTouchStart: (e) => {
+      const t = e.touches?.[0];
+      if (t) start(t.clientX, t.clientY);
+    },
+    onTouchMove: (e) => {
+      const t = e.touches?.[0];
+      if (t) move(t.clientX, t.clientY);
+    },
+    onTouchEnd: end,
+    onTouchCancel: end,
+    onMouseDown: (e) => {
+      if (e.button === 0) start(e.clientX, e.clientY);
+    },
+    onMouseMove: (e) => move(e.clientX, e.clientY),
+    onMouseUp: end,
+    onMouseLeave: end,
+    onClick: handleClick,
+    onContextMenu: (e) => {
+      e.preventDefault();
+      longPressedRef.current = true;
+      onLongPress?.();
+    },
+  };
+}
+
 const calcHash = (str) => {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 1296;
@@ -221,13 +313,82 @@ const initSaveWithProfile = () => {
   return base;
 };
 
-function BattlefieldCard({ unit, isMine, canAttackNow, isSelected, isHit, isExploding, isShielded, isLrSpawn, isTargetable, onClick }) {
+function PackCardTile({ card, isFlipped, ownedCount, onFlip, onInspect }) {
+  const handlers = useLongPressHandlers({
+    onLongPress: () => onInspect(card),
+    onClick: onFlip,
+  });
+  return (
+    <div {...handlers} className="flip-wrap h-36 cursor-pointer select-none">
+      <div className={`flip-inner ${isFlipped ? 'flipped' : ''}`}>
+        <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2">
+          <div className="text-xs font-black text-sky-300">{card.bonusOnly ? 'SP' : card.franchise === 'POKEMON' ? 'PKM' : 'GCG'}</div>
+          <div className="text-[8px] text-slate-400 mt-1">TAP / 長押し</div>
+        </div>
+        <div className={`flip-face flip-back rounded-xl bg-slate-900 p-1.5 flex flex-col justify-between ${rarityGlowClass(card.rarity)}`}>
+          <div className="flex justify-between items-center">
+            <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-700">{card.bonusOnly ? 'SP' : card.rarity === 'C' ? 'N' : card.rarity}</span>
+            <span className="text-[9px] text-slate-400">所持:{ownedCount}</span>
+          </div>
+          <div className="h-12 my-1"><CardArt id={card.id} art={card.art} color={card.color} /></div>
+          <div className="text-[10px] font-bold leading-tight line-clamp-2">{card.name}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DeckCardRow({ card, owned, inDeck, onDec, onInc, onInspect }) {
+  const handlers = useLongPressHandlers({ onLongPress: () => onInspect(card) });
+  return (
+    <div {...handlers} className="flex items-center gap-2.5 bg-slate-900 p-2 rounded-xl border border-slate-800 select-none">
+      <div className="w-12 h-12 rounded-lg overflow-hidden border border-slate-700 shrink-0 bg-slate-950">
+        <CardArt id={card.id} art={card.art} color={card.color} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="font-bold text-xs truncate">
+          {card.name} <span className="text-amber-400">[{card.bonusOnly ? 'SP' : card.rarity === 'C' ? 'N' : card.rarity}]</span>
+        </div>
+        <div className="text-[10px] text-slate-400">
+          Lv.{card.lv} / C.{card.cost} {card.type === 'UNIT' ? `/ AP${card.ap} HP${card.hp}` : card.type === 'BASE' ? `/ HP${card.hp}` : ''} / 所持:{owned}
+        </div>
+        <div className="text-[9px] text-sky-300/90 line-clamp-1 mt-0.5">{card.text}</div>
+      </div>
+      <div className="flex items-center gap-1.5 shrink-0" onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+        <button onClick={onDec} className="w-7 h-7 bg-slate-800 rounded font-bold">-</button>
+        <span className="w-5 text-center font-bold text-sm">{inDeck}</span>
+        <button onClick={onInc} className="w-7 h-7 bg-sky-600 rounded font-bold">+</button>
+      </div>
+    </div>
+  );
+}
+
+function BattleHandCard({ card, canPlay, onPlay, onInspect }) {
+  const handlers = useLongPressHandlers({
+    onLongPress: () => onInspect(card),
+    onClick: onPlay,
+  });
+  return (
+    <div {...handlers} className={`min-w-[104px] p-2 rounded-xl border select-none cursor-pointer ${canPlay ? 'border-emerald-400 bg-slate-900' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
+      <div className="flex justify-between text-[10px] font-black mb-1"><span className="text-amber-400">Lv.{card.lv}</span><span className="text-emerald-400">C.{card.cost}</span></div>
+      <div className="h-10"><CardArt id={card.id} art={card.art} color={card.color} /></div>
+      <div className="text-[10px] font-bold truncate mt-1">{card.name}</div>
+      <div className="text-[9px] text-slate-400 line-clamp-2 mt-0.5">{card.text}</div>
+    </div>
+  );
+}
+
+function BattlefieldCard({ unit, isMine, canAttackNow, isSelected, isHit, isExploding, isShielded, isLrSpawn, isTargetable, onClick, onInspect }) {
   const showColor = isMine ? canAttackNow : true;
   const imgId = unit.artId || unit.id;
   const showEvoBadge = hasEvolutionRemaining(unit);
+  const handlers = useLongPressHandlers({
+    onLongPress: () => onInspect?.(unit),
+    onClick,
+  });
   return (
     <div
-      onClick={onClick}
+      {...handlers}
       className={`relative p-1.5 rounded-xl border bg-slate-900/95 overflow-hidden select-none cursor-pointer transition-all ${
         unit.rested ? 'card-tapped border-slate-600' : 'card-untapped'
       } ${isHit ? 'anim-card-hit' : ''} ${isLrSpawn ? 'anim-lr-spawn' : ''} ${
@@ -901,19 +1062,17 @@ function App() {
           </div>
           {packCards.length > 0 && (
             <div className="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-3">
-              <div className="flex items-center justify-between"><span className="text-xs font-bold text-amber-300">タップしてめくる！</span><button onClick={flipAllCards} className="bg-sky-600 px-3 py-1 rounded-lg text-xs font-bold">すべてめくる</button></div>
+              <div className="flex items-center justify-between"><span className="text-xs font-bold text-amber-300">タップでめくる／長押しで詳細！</span><button onClick={flipAllCards} className="bg-sky-600 px-3 py-1 rounded-lg text-xs font-bold">すべてめくる</button></div>
               <div className={`grid ${packCards.length === 1 ? 'grid-cols-1 max-w-[160px] mx-auto' : 'grid-cols-3'} gap-2`}>
                 {packCards.map((c, i) => (
-                  <div key={i} onClick={() => flipCard(i, c.rarity)} className="flip-wrap h-36 cursor-pointer">
-                    <div className={`flip-inner ${flippedIdx[i] ? 'flipped' : ''}`}>
-                      <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2"><div className="text-xs font-black text-sky-300">{c.bonusOnly ? 'SP' : c.franchise === 'POKEMON' ? 'PKM' : 'GCG'}</div><div className="text-[8px] text-slate-400 mt-1">TAP</div></div>
-                      <div className={`flip-face flip-back rounded-xl bg-slate-900 p-1.5 flex flex-col justify-between ${rarityGlowClass(c.rarity)}`}>
-                        <div className="flex justify-between items-center"><span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-700">{c.bonusOnly ? 'SP' : c.rarity === 'C' ? 'N' : c.rarity}</span><span className="text-[9px] text-slate-400">所持:{save.inventory[c.id] || 0}</span></div>
-                        <div className="h-12 my-1"><CardArt id={c.id} art={c.art} color={c.color} /></div>
-                        <div className="text-[10px] font-bold leading-tight line-clamp-2">{c.name}</div>
-                      </div>
-                    </div>
-                  </div>
+                  <PackCardTile
+                    key={i}
+                    card={c}
+                    isFlipped={!!flippedIdx[i]}
+                    ownedCount={save.inventory[c.id] || 0}
+                    onFlip={() => flipCard(i, c.rarity)}
+                    onInspect={(card) => { playSE('click'); setInspectCard(card); }}
+                  />
                 ))}
               </div>
             </div>
@@ -942,19 +1101,15 @@ function App() {
               const owned = save.inventory[c.id] || 0;
               const inDeck = editCards[c.id] || 0;
               return (
-                <div key={c.id} className="flex items-center gap-2.5 bg-slate-900 p-2 rounded-xl border border-slate-800">
-                  <div onClick={() => setInspectCard(c)} className="w-12 h-12 rounded-lg overflow-hidden border border-slate-700 shrink-0 cursor-pointer bg-slate-950"><CardArt id={c.id} art={c.art} color={c.color} /></div>
-                  <div onClick={() => setInspectCard(c)} className="flex-1 min-w-0 cursor-pointer">
-                    <div className="font-bold text-xs truncate">{c.name} <span className="text-amber-400">[{c.bonusOnly ? 'SP' : c.rarity === 'C' ? 'N' : c.rarity}]</span></div>
-                    <div className="text-[10px] text-slate-400">Lv.{c.lv} / C.{c.cost} {c.type === 'UNIT' ? `/ AP${c.ap} HP${c.hp}` : c.type === 'BASE' ? `/ HP${c.hp}` : ''} / 所持:{owned}</div>
-                    <div className="text-[9px] text-sky-300/90 line-clamp-1 mt-0.5">{c.text}</div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button onClick={() => setEditCards({ ...editCards, [c.id]: Math.max(0, inDeck - 1) })} className="w-7 h-7 bg-slate-800 rounded font-bold">-</button>
-                    <span className="w-5 text-center font-bold text-sm">{inDeck}</span>
-                    <button onClick={() => setEditCards({ ...editCards, [c.id]: Math.min(4, owned, inDeck + 1) })} className="w-7 h-7 bg-sky-600 rounded font-bold">+</button>
-                  </div>
-                </div>
+                <DeckCardRow
+                  key={c.id}
+                  card={c}
+                  owned={owned}
+                  inDeck={inDeck}
+                  onDec={() => setEditCards({ ...editCards, [c.id]: Math.max(0, inDeck - 1) })}
+                  onInc={() => setEditCards({ ...editCards, [c.id]: Math.min(4, owned, inDeck + 1) })}
+                  onInspect={(card) => { playSE('click'); setInspectCard(card); }}
+                />
               );
             })}
           </div>
@@ -1028,14 +1183,23 @@ function App() {
                 </svg>
               )}
 
-              <div className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[oppKey].base ? 'bg-rose-950/70 border-rose-400' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}>
+              <div
+                onClick={() => (selectedAttacker !== null && game[oppKey].base) ? attackTarget('BASE') : game[oppKey].base && setInspectCard(game[oppKey].base)}
+                className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[oppKey].base ? 'bg-rose-950/70 border-rose-400 cursor-pointer' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}
+              >
                 <span className="font-bold">🏰 ENEMY BASE</span>
                 {game[oppKey].base ? <span className="font-black text-rose-200">{game[oppKey].base.name} (HP {game[oppKey].base.curHp})</span> : <span>なし</span>}
               </div>
 
               <div className="grid grid-cols-3 gap-1.5 min-h-[100px]">
                 {game[oppKey].field.map((u, idx) => (
-                  <BattlefieldCard key={u.uid} unit={u} isMine={false} canAttackNow={false} isSelected={false} isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)} isLrSpawn={lrSpawnUid === u.uid} isTargetable={selectedAttacker !== null} onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)} />
+                  <BattlefieldCard
+                    key={u.uid} unit={u} isMine={false} canAttackNow={false} isSelected={false}
+                    isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)}
+                    isLrSpawn={lrSpawnUid === u.uid} isTargetable={selectedAttacker !== null}
+                    onClick={() => selectedAttacker !== null && attackTarget(idx)}
+                    onInspect={(card) => { playSE('click'); setInspectCard(card); }}
+                  />
                 ))}
               </div>
 
@@ -1048,12 +1212,21 @@ function App() {
                 {game[myKey].field.map((u, idx) => {
                   const ready = isMyTurn && canUnitAttack(u);
                   return (
-                    <BattlefieldCard key={u.uid} unit={u} isMine={true} canAttackNow={ready} isSelected={selectedAttacker === idx} isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)} isLrSpawn={lrSpawnUid === u.uid} isTargetable={false} onClick={() => setSelectedAttacker(selectedAttacker === idx ? null : idx)} />
+                    <BattlefieldCard
+                      key={u.uid} unit={u} isMine={true} canAttackNow={ready} isSelected={selectedAttacker === idx}
+                      isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)}
+                      isLrSpawn={lrSpawnUid === u.uid} isTargetable={false}
+                      onClick={() => setSelectedAttacker(selectedAttacker === idx ? null : idx)}
+                      onInspect={(card) => { playSE('click'); setInspectCard(card); }}
+                    />
                   );
                 })}
               </div>
 
-              <div className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[myKey].base ? 'bg-sky-950/70 border-sky-400' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}>
+              <div
+                onClick={() => game[myKey].base && setInspectCard(game[myKey].base)}
+                className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[myKey].base ? 'bg-sky-950/70 border-sky-400 cursor-pointer' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}
+              >
                 <span className="font-bold">🏰 MY BASE</span>
                 {game[myKey].base ? <span className="font-black text-sky-200">{game[myKey].base.name} (HP {game[myKey].base.curHp})</span> : <span>なし</span>}
               </div>
@@ -1074,12 +1247,13 @@ function App() {
             {game[myKey].hand.map((c, idx) => {
               const canPlay = isMyTurn && c.lv <= game[myKey].lv && c.cost <= game[myKey].res;
               return (
-                <div key={c.uid} onClick={() => playCard(idx)} className={`min-w-[104px] p-2 rounded-xl border ${canPlay ? 'border-emerald-400 bg-slate-900' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
-                  <div className="flex justify-between text-[10px] font-black mb-1"><span className="text-amber-400">Lv.{c.lv}</span><span className="text-emerald-400">C.{c.cost}</span></div>
-                  <div className="h-10"><CardArt id={c.id} art={c.art} color={c.color} /></div>
-                  <div className="text-[10px] font-bold truncate mt-1">{c.name}</div>
-                  <div className="text-[9px] text-slate-400 line-clamp-2 mt-0.5">{c.text}</div>
-                </div>
+                <BattleHandCard
+                  key={c.uid}
+                  card={c}
+                  canPlay={canPlay}
+                  onPlay={() => playCard(idx)}
+                  onInspect={(card) => { playSE('click'); setInspectCard(card); }}
+                />
               );
             })}
           </div>
@@ -1153,13 +1327,45 @@ function App() {
         </div>
       )}
 
+      {/* 長押し詳細モーダル（上：大きいイラスト / 下：ステータス・効果・リンク対象） */}
       {inspectCard && (
-        <div onClick={() => setInspectCard(null)} className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-6">
-          <div className="bg-slate-900 border-2 border-sky-500 p-5 rounded-2xl max-w-xs w-full space-y-3">
-            <div className="h-32 rounded-xl overflow-hidden border border-slate-700 bg-slate-950"><CardArt id={inspectCard.artId || inspectCard.id} art={inspectCard.art} color={inspectCard.color} /></div>
-            <div className="text-lg font-black">{inspectCard.name}</div>
-            <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / C.{inspectCard.cost} / {inspectCard.bonusOnly ? 'SP' : inspectCard.rarity === 'C' ? 'N' : inspectCard.rarity}</div>
-            <p className="text-sm text-slate-200">{inspectCard.text}</p>
+        <div onClick={() => setInspectCard(null)} className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-5">
+          <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border-2 border-sky-500 rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl">
+            <div className="h-56 w-full bg-slate-950 border-b border-slate-800">
+              <CardArt id={inspectCard.artId || inspectCard.id} art={inspectCard.art} color={inspectCard.color} />
+            </div>
+            <div className="p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-lg font-black leading-tight">{inspectCard.name}</div>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded bg-amber-400 text-slate-950 shrink-0">
+                  {inspectCard.bonusOnly ? 'SP' : inspectCard.rarity === 'C' ? 'N' : inspectCard.rarity}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                <div><span className="text-slate-400">Lv / Cost:</span> <span className="font-bold text-amber-300">Lv.{inspectCard.lv} / C.{inspectCard.cost}</span></div>
+                <div>
+                  <span className="text-slate-400">ステータス:</span>{' '}
+                  <span className="font-bold text-sky-300">
+                    {inspectCard.type === 'UNIT'
+                      ? `AP ${inspectCard.curAp ?? inspectCard.ap} / HP ${inspectCard.curHp ?? inspectCard.hp}`
+                      : inspectCard.type === 'BASE'
+                      ? `HP ${inspectCard.curHp ?? inspectCard.hp}`
+                      : `${inspectCard.type}`}
+                  </span>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-slate-400">リンク対象:</span>{' '}
+                  <span className="font-bold text-emerald-300">{getLinkSummary(inspectCard)}</span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-[10px] font-bold text-slate-400">効果</div>
+                <p className="text-xs text-slate-100 leading-relaxed bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                  {inspectCard.text}
+                </p>
+              </div>
+              <button onClick={() => setInspectCard(null)} className="w-full py-2.5 bg-sky-600 rounded-xl text-xs font-black">閉じる</button>
+            </div>
           </div>
         </div>
       )}
