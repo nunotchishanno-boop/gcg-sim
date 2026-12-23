@@ -35,6 +35,9 @@ const EVO_ART_MAP = {
   ヤドラン: 'pk_slowbro',
 };
 
+const hasEvolutionRemaining = (unit) =>
+  !!(unit && unit.franchise === 'POKEMON' && unit.evo && (!unit.evolved1 || (unit.evo.next && !unit.evolved2)));
+
 const isPilotLink = (pilotCard, unit) => {
   if (!pilotCard || !unit) return false;
   if (pilotCard.linkAllPokemon || pilotCard.id === 'pk_satoshi' || pilotCard.id === 'pk_satoshi_pikachu') {
@@ -221,6 +224,7 @@ const initSaveWithProfile = () => {
 function BattlefieldCard({ unit, isMine, canAttackNow, isSelected, isHit, isExploding, isShielded, isLrSpawn, isTargetable, onClick }) {
   const showColor = isMine ? canAttackNow : true;
   const imgId = unit.artId || unit.id;
+  const showEvoBadge = hasEvolutionRemaining(unit);
   return (
     <div
       onClick={onClick}
@@ -238,6 +242,7 @@ function BattlefieldCard({ unit, isMine, canAttackNow, isSelected, isHit, isExpl
           <CardArt id={imgId} art={unit.art} color={unit.color} />
           {unit.linked && <span className="absolute top-0 left-0 bg-amber-500 text-slate-950 text-[7px] px-1 rounded font-black">LINK</span>}
           {unit.energy > 0 && <span className="absolute top-0 right-0 bg-yellow-400 text-slate-950 text-[7px] px-1 rounded font-black">⚡{unit.energy}</span>}
+          {showEvoBadge && <span className="absolute bottom-0 left-0 bg-emerald-400 text-slate-950 text-[7px] px-1 rounded font-black">✨進化</span>}
           {unit.summonedThisTurn && !unit.rested && <span className="absolute bottom-0 right-0 bg-slate-950/90 text-[8px] px-1 rounded text-slate-300 font-bold">待機</span>}
           {unit.rested && <span className="absolute bottom-0 right-0 bg-rose-950/90 text-[8px] px-1 rounded text-rose-300 font-bold">TAP</span>}
         </div>
@@ -478,6 +483,7 @@ function App() {
     unit.energy = (unit.energy || 0) + 1;
 
     const evoDef = unit.evo;
+    const canEvo = hasEvolutionRemaining(unit);
     let evolvedMsg = '';
     if (evoDef && unit.energy >= evoDef.at && !unit.evolved1) {
       unit.evolved1 = true; unit.name = evoDef.name; unit.curAp = evoDef.ap; unit.curHp = evoDef.hp; unit.kw = evoDef.kw || unit.kw;
@@ -488,7 +494,11 @@ function App() {
       if (EVO_ART_MAP[evoDef.next.name]) unit.artId = EVO_ART_MAP[evoDef.next.name];
       playSE('rare'); evolvedMsg = `🔥 最終進化！${evoDef.next.name}！`; announce(`最終進化！${evoDef.next.name}！`);
     } else {
-      playSE('click'); evolvedMsg = `⚡ ${unit.name}にエネルギー付与（計${unit.energy}個）`;
+      unit.curAp = Math.round(((unit.curAp || 0) + 0.5) * 10) / 10;
+      playSE('click');
+      evolvedMsg = canEvo
+        ? `⚡ ${unit.name}にエネルギー付与（計${unit.energy}個）`
+        : `⚡ ${unit.name}にエネ付与＆AP+0.5（計${unit.energy}個）`;
     }
 
     g.log = evolvedMsg; showToast(evolvedMsg); setSelectedAttacker(null); syncGame(g);
@@ -859,7 +869,6 @@ function App() {
         <div className="p-4 max-w-md mx-auto space-y-4">
           <h2 className="font-black text-lg">🎁 ブースターパック選択</h2>
 
-          {/* オーナー特別ボーナスパック（1枚入り） */}
           <div className="p-4 rounded-xl bg-gradient-to-r from-amber-400 via-fuchsia-600 to-indigo-700 space-y-2 shadow-lg border border-amber-200/60">
             <div className="flex items-center justify-between">
               <div className="font-black text-sm">👑 オーナーボーナスパック（1枚入）</div>
@@ -993,9 +1002,15 @@ function App() {
               <button onClick={() => attackTarget(game[oppKey].base ? 'BASE' : 'SHIELD')} className={`flex-1 py-2 rounded-lg font-black text-xs animate-pulse ${game[oppKey].base ? 'bg-indigo-500 text-white' : game[oppKey].shields <= 0 ? 'bg-amber-400 text-slate-950' : 'bg-rose-600 text-white'}`}>
                 {game[oppKey].base ? `🏰 敵ベースへ攻撃 (HP${game[oppKey].base.curHp})` : game[oppKey].shields <= 0 ? '💥 トドメの一撃！' : '🎯 シールド攻撃！'}
               </button>
-              {game[myKey].field[selectedAttacker]?.franchise === 'POKEMON' && (
-                <button onClick={() => giveEnergy(selectedAttacker)} className="px-3 py-2 rounded-lg font-black text-xs bg-yellow-400 text-slate-950">⚡ エネ付与(1C)</button>
-              )}
+              {game[myKey].field[selectedAttacker]?.franchise === 'POKEMON' && (() => {
+                const u = game[myKey].field[selectedAttacker];
+                const canEvo = hasEvolutionRemaining(u);
+                return (
+                  <button onClick={() => giveEnergy(selectedAttacker)} className="px-3 py-2 rounded-lg font-black text-xs bg-yellow-400 text-slate-950">
+                    {canEvo ? '⚡ エネ付与(1C)✨' : '⚡ エネ付与(AP+0.5)'}
+                  </button>
+                );
+              })()}
             </div>
           )}
 
