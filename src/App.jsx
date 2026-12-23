@@ -21,6 +21,16 @@ const LINK_MAP = {
   pk_blue: ['pk_squirtle'],
 };
 
+// 進化後の名前 → 画像ファイル名（拡張子なし）の対応マップ
+const EVO_ART_MAP = {
+  フシギソウ: 'pk_ivysaur',
+  フシギバナ: 'pk_venusaur',
+  リザード: 'pk_charmeleon',
+  リザードン: 'pk_charizard',
+  カメール: 'pk_wartortle',
+  カメックス: 'pk_blastoise',
+};
+
 const isPilotLink = (pilotCard, unit) => {
   if (!pilotCard || !unit) return false;
   if (pilotCard.linkAllPokemon || pilotCard.id === 'pk_satoshi') {
@@ -191,6 +201,7 @@ const initSaveWithProfile = () => {
 
 function BattlefieldCard({ unit, isMine, canAttackNow, isSelected, isHit, isExploding, isShielded, isLrSpawn, isTargetable, onClick }) {
   const showColor = isMine ? canAttackNow : true;
+  const imgId = unit.artId || unit.id;
   return (
     <div
       onClick={onClick}
@@ -201,11 +212,11 @@ function BattlefieldCard({ unit, isMine, canAttackNow, isSelected, isHit, isExpl
       }`}
     >
       <div className={`absolute inset-0 pointer-events-none transition-all ${showColor ? 'grayscale-0 opacity-45' : 'grayscale opacity-20'}`}>
-        <CardArt id={unit.id} art={unit.art} color={unit.color} />
+        <CardArt id={imgId} art={unit.art} color={unit.color} />
       </div>
       <div className={`relative z-10 transition-all ${showColor ? 'grayscale-0' : 'grayscale opacity-70'}`}>
         <div className="h-10 relative rounded overflow-hidden border border-white/10">
-          <CardArt id={unit.id} art={unit.art} color={unit.color} />
+          <CardArt id={imgId} art={unit.art} color={unit.color} />
           {unit.linked && <span className="absolute top-0 left-0 bg-amber-500 text-slate-950 text-[7px] px-1 rounded font-black">LINK</span>}
           {unit.energy > 0 && <span className="absolute top-0 right-0 bg-yellow-400 text-slate-950 text-[7px] px-1 rounded font-black">⚡{unit.energy}</span>}
           {unit.summonedThisTurn && !unit.rested && <span className="absolute bottom-0 right-0 bg-slate-950/90 text-[8px] px-1 rounded text-slate-300 font-bold">待機</span>}
@@ -429,7 +440,7 @@ function App() {
   const isMyTurn = game && game.active === myKey && !game.winner && !pendingBlock;
   const canUnitAttack = (u) => u && !u.rested && !u.summonedThisTurn;
 
-  // --- ポケモンにエネルギー付与＆自動進化 ---
+  // --- ポケモンにエネルギー付与＆自動進化（イラストIDも切り替え） ---
   const giveEnergy = (unitIdx) => {
     if (!isMyTurn) return;
     const g = structuredClone(game);
@@ -449,6 +460,7 @@ function App() {
       unit.curAp = evoDef.ap;
       unit.curHp = evoDef.hp;
       unit.kw = evoDef.kw || unit.kw;
+      if (EVO_ART_MAP[evoDef.name]) unit.artId = EVO_ART_MAP[evoDef.name];
       playSE('rare');
       evolvedMsg = `✨ ${evoDef.name}に進化！`;
       announce(`${evoDef.name}に進化した！`);
@@ -458,6 +470,7 @@ function App() {
       unit.curAp = evoDef.next.ap;
       unit.curHp = evoDef.next.hp;
       unit.kw = evoDef.next.kw || unit.kw;
+      if (EVO_ART_MAP[evoDef.next.name]) unit.artId = EVO_ART_MAP[evoDef.next.name];
       playSE('rare');
       evolvedMsg = `🔥 最終進化！${evoDef.next.name}！`;
       announce(`最終進化！${evoDef.next.name}！`);
@@ -854,7 +867,6 @@ function App() {
         </div>
       )}
 
-      {/* デッキ構築（混成禁止：ガンダム系 or ポケモン系） */}
       {screen === 'DECK' && (
         <div className="p-4 max-w-md mx-auto space-y-3">
           <div className="flex items-center justify-between">
@@ -1084,7 +1096,7 @@ function App() {
       {inspectCard && (
         <div onClick={() => setInspectCard(null)} className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-6">
           <div className="bg-slate-900 border-2 border-sky-500 p-5 rounded-2xl max-w-xs w-full space-y-3">
-            <div className="h-32 rounded-xl overflow-hidden border border-slate-700 bg-slate-950"><CardArt id={inspectCard.id} art={inspectCard.art} color={inspectCard.color} /></div>
+            <div className="h-32 rounded-xl overflow-hidden border border-slate-700 bg-slate-950"><CardArt id={inspectCard.artId || inspectCard.id} art={inspectCard.art} color={inspectCard.color} /></div>
             <div className="text-lg font-black">{inspectCard.name}</div>
             <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / C.{inspectCard.cost} / {inspectCard.rarity === 'C' ? 'N' : inspectCard.rarity}</div>
             <p className="text-sm text-slate-200">{inspectCard.text}</p>
