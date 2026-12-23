@@ -33,6 +33,20 @@ const EVO_ART_MAP = {
   カイリキー: 'pk_machamp',
   フーディン: 'pk_alakazam',
   ヤドラン: 'pk_slowbro',
+  ギャラドス: 'pk_gyarados',
+  ハクリュー: 'pk_dragonair',
+  カイリュー: 'pk_dragonite',
+  シャワーズ: 'pk_vaporeon',
+  ユンゲラー: 'pk_kadabra',
+  ゴーリキー: 'pk_machoke',
+  ゴースト: 'pk_haunter',
+  ピジョン: 'pk_pidgeotto',
+  ピジョット: 'pk_pidgeot',
+  ラッタ: 'pk_raticate',
+  トランセル: 'pk_metapod',
+  バタフリー: 'pk_butterfree',
+  ゴローン: 'pk_golem',
+  ゴローニャ: 'pk_golem',
 };
 
 const hasEvolutionRemaining = (unit) =>
@@ -562,14 +576,6 @@ function App() {
     updateSave({ ...save, gp: save.gp + parsed.amount, usedCodes: [...used, parsed.code] });
     setGiftInput(''); playSE('rare'); showToast(`🎁 +${parsed.amount} GP！`);
   };
-
-  const addFriend = () => {
-    const fid = friendIdInput.trim().toUpperCase(); const fname = friendNameInput.trim() || `フレンド(${fid})`;
-    if (fid.length !== 6) return showToast('6桁のIDを入力'); if (fid === save.playerId) return showToast('自分のIDは不可');
-    if (save.friends.some((f) => f.id === fid)) return showToast('登録済みです');
-    updateSave({ ...save, friends: [...save.friends, { id: fid, name: fname }] }); setFriendIdInput(''); setFriendNameInput(''); playSE('click');
-  };
-  const removeFriend = (fid) => updateSave({ ...save, friends: save.friends.filter((f) => f.id !== fid) });
 
   const inviteTargetPlayer = async (targetId, targetName) => {
     const { db, uid, error } = await ensureFirebase(); if (!db) return setLobbyMsg(error || 'Firebase未設定');
