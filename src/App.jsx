@@ -208,6 +208,34 @@ const CUSTOM_CSS = `
 @keyframes beamPulse { 0% { opacity: 0; stroke-dashoffset: 240; } 25% { opacity: 1; stroke-dashoffset: 0; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes explosionBurst { 0% { transform: scale(0.25); opacity: 1; } 55% { transform: scale(1.25); opacity: 0.95; } 100% { transform: scale(1.65); opacity: 0; } }
 @keyframes shieldPulse { 0% { transform: scale(0.75); opacity: 0; } 30% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+
+/* 召喚・配備時の立体ホログラム投影 */
+@keyframes summonBaseGlow { 0% { opacity: 0; transform: rotateX(68deg) scale(0.4); } 25% { opacity: 1; transform: rotateX(68deg) scale(1.1); } 80% { opacity: 0.9; transform: rotateX(68deg) scale(1); } 100% { opacity: 0; transform: rotateX(68deg) scale(1.3); } }
+@keyframes summonFloatUp {
+  0% { opacity: 0; transform: translateY(60px) scale(0.35) rotateX(45deg); filter: brightness(2.6) drop-shadow(0 0 24px rgba(56,189,248,1)); }
+  28% { opacity: 1; transform: translateY(-28px) scale(1.22) rotateX(8deg); filter: brightness(1.35) drop-shadow(0 28px 34px rgba(56,189,248,0.85)); }
+  68% { opacity: 1; transform: translateY(-18px) scale(1.14) rotateX(0deg); filter: brightness(1.1) drop-shadow(0 18px 28px rgba(56,189,248,0.7)); }
+  100% { opacity: 0; transform: translateY(42px) scale(0.78) rotateX(35deg); filter: brightness(2); }
+}
+
+/* 戦闘カットイン：浮かび上がり / 勝敗別モーション */
+@keyframes battleRiseLeft { 0% { opacity: 0; transform: translate(-40px, 60px) scale(0.65) rotateY(18deg); } 100% { opacity: 1; transform: translate(0, 0) scale(1) rotateY(0deg); } }
+@keyframes battleRiseRight { 0% { opacity: 0; transform: translate(40px, 60px) scale(0.65) rotateY(-18deg); } 100% { opacity: 1; transform: translate(0, 0) scale(1) rotateY(0deg); } }
+
+@keyframes atkLungeWin { 0% { transform: translateX(0); } 35% { transform: translateX(26px) scale(1.06); } 100% { transform: translateX(0) scale(1.03); } }
+@keyframes atkLoseCharge { 0% { transform: translateX(0) rotate(0deg); opacity: 1; } 28% { transform: translateX(48px) scale(1.05); opacity: 1; } 55% { transform: translate(-18px, -12px) rotate(-14deg) scale(0.95); opacity: 1; } 100% { transform: translate(-420px, -120px) rotate(-52deg) scale(0.65); opacity: 0; } }
+@keyframes defCounterStand { 0%, 25% { transform: translateX(0); } 40% { transform: translateX(-16px) scale(1.08); filter: brightness(1.3); } 100% { transform: translateX(0) scale(1.02); } }
+
+@keyframes drawClashLeft { 0% { transform: translateX(0); opacity: 1; } 36% { transform: translateX(52px) scale(1.06); opacity: 1; } 55% { transform: translateX(34px) rotate(-8deg); opacity: 0.9; filter: brightness(1.8); } 100% { transform: translateX(10px) scale(0.9); opacity: 0; } }
+@keyframes drawClashRight { 0% { transform: translateX(0); opacity: 1; } 36% { transform: translateX(-52px) scale(1.06); opacity: 1; } 55% { transform: translateX(-34px) rotate(8deg); opacity: 0.9; filter: brightness(1.8); } 100% { transform: translateX(-10px) scale(0.9); opacity: 0; } }
+
+@keyframes defBurnFade { 0%, 32% { opacity: 1; filter: brightness(1); } 48% { opacity: 1; filter: contrast(1.4) brightness(0.75); } 100% { opacity: 0; transform: scale(0.92); filter: grayscale(0.8) brightness(0.35); } }
+@keyframes holePop { 0% { opacity: 0; transform: scale(0.15); } 15% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes saberSlashAnim { 0% { opacity: 0; transform: translate(-60%, -60%) rotate(-45deg) scaleX(0.2); } 35% { opacity: 1; transform: translate(0, 0) rotate(-45deg) scaleX(1.35); } 100% { opacity: 0; transform: translate(60%, 60%) rotate(-45deg) scaleX(0.6); } }
+@keyframes kesaSplitTop { 0%, 34% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(-22px, -24px) rotate(-6deg); opacity: 0; } }
+@keyframes kesaSplitBottom { 0%, 34% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(22px, 24px) rotate(6deg); opacity: 0; } }
+@keyframes vulcanHolePop { 0% { opacity: 0; transform: scale(0); } 40% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+
 .battle-perspective { perspective: 920px; }
 .battle-field-tilt {
   transform: rotateX(12deg); transform-style: preserve-3d;
@@ -229,6 +257,22 @@ const CUSTOM_CSS = `
 .flip-inner.flipped { transform: rotateY(180deg); }
 .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); }
+
+.anim-summon-base { animation: summonBaseGlow 1.25s ease-out forwards; }
+.anim-summon-float { animation: summonFloatUp 1.25s cubic-bezier(0.22,1,0.36,1) forwards; }
+.anim-battle-rise-l { animation: battleRiseLeft 0.35s ease-out forwards; }
+.anim-battle-rise-r { animation: battleRiseRight 0.35s ease-out forwards; }
+.anim-atk-win { animation: atkLungeWin 0.85s 0.32s ease-out forwards; }
+.anim-atk-lose { animation: atkLoseCharge 1.05s 0.32s cubic-bezier(0.22,0.8,0.36,1) forwards; }
+.anim-def-counter { animation: defCounterStand 0.9s 0.32s ease-out forwards; }
+.anim-draw-l { animation: drawClashLeft 1.1s 0.32s ease-in-out forwards; }
+.anim-draw-r { animation: drawClashRight 1.1s 0.32s ease-in-out forwards; }
+.anim-def-burn { animation: defBurnFade 1.1s 0.32s ease-out forwards; }
+.anim-hole-pop { animation: holePop 0.25s 0.58s ease-out forwards; opacity: 0; }
+.anim-saber-slash { animation: saberSlashAnim 0.42s 0.48s ease-out forwards; opacity: 0; }
+.anim-kesa-top { clip-path: polygon(0 0, 100% 0, 100% 34%, 0 76%); animation: kesaSplitTop 0.95s 0.46s ease-out forwards; }
+.anim-kesa-bottom { clip-path: polygon(0 76%, 100% 34%, 100% 100%, 0 100%); animation: kesaSplitBottom 0.95s 0.46s ease-out forwards; }
+.anim-vulcan-hole { animation: vulcanHolePop 0.16s ease-out forwards; opacity: 0; }
 `;
 
 let audioCtx = null;
@@ -319,11 +363,150 @@ const initSaveWithProfile = () => {
   let changed = false;
   if (!base.playerId) { base.playerId = makeCode6(); changed = true; }
   if (!base.playerName) { base.playerName = 'パイロット'; changed = true; }
-  if (!base.friends) { base.friends = []; changed = true; }
+  if (!Array.isArray(base.friends)) { base.friends = []; changed = true; }
   if (typeof base.bonusTickets !== 'number') { base.bonusTickets = 0; changed = true; }
   if (changed) persistSaveData(base);
   return base;
 };
+
+// 召喚時の立体ホログラム投影オーバーレイ
+function SummonProjectionOverlay({ card }) {
+  if (!card) return null;
+  const imgId = card.artId || card.id;
+  const isLR = card.rarity === 'LR';
+  return (
+    <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-slate-950/35">
+      <div className="relative flex flex-col items-center justify-center" style={{ perspective: '900px' }}>
+        <div
+          className={`w-44 h-44 rounded-full border-2 anim-summon-base ${
+            isLR ? 'border-amber-300 bg-gradient-to-tr from-rose-500/35 via-sky-400/35 to-amber-300/35 shadow-[0_0_48px_rgba(251,191,36,0.8)]'
+                 : 'border-sky-400 bg-sky-500/25 shadow-[0_0_40px_rgba(56,189,248,0.85)]'
+          }`}
+        />
+        <div className="absolute flex flex-col items-center anim-summon-float">
+          <div className={`w-40 h-52 rounded-2xl overflow-hidden border-2 bg-slate-950/90 shadow-2xl ${isLR ? 'glow-rainbow' : 'border-sky-300'}`}>
+            <CardArt id={imgId} art={card.art} color={card.color} />
+          </div>
+          <div className="mt-2 px-3 py-1 rounded-full bg-slate-950/90 border border-sky-400/70 text-[11px] font-black tracking-wider text-sky-200 shadow-lg">
+            {isLR ? '★ LEGEND SUMMON ★' : 'DEPLOYING'} {card.name}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 戦闘カットイン・オーバーレイ（勝ち：ライフル焦げ穴 / サーベル袈裟斬り / バルカン連穴、相打ち、負け：吹き飛ばし）
+function BattleCutinOverlay({ fx }) {
+  if (!fx) return null;
+  const { attacker, defender, weapon, outcome } = fx;
+  const atkImg = attacker.artId || attacker.id;
+  const defImg = defender.artId || defender.id;
+  const vulcanHoles = [
+    { top: '26%', left: '34%', delay: '0.46s' },
+    { top: '38%', left: '62%', delay: '0.56s' },
+    { top: '52%', left: '42%', delay: '0.66s' },
+    { top: '64%', left: '58%', delay: '0.76s' },
+    { top: '44%', left: '28%', delay: '0.86s' },
+  ];
+
+  const badgeText =
+    outcome === 'WIN'
+      ? weapon === 'saber'
+        ? '⚔️ 袈裟斬り撃破！'
+        : weapon === 'vulcan'
+        ? '🔫 バルカン連射撃破！'
+        : '🎯 ビーム貫通撃破！'
+      : outcome === 'DRAW'
+      ? '💥 相打ち！'
+      : '↩ 反撃で吹き飛ばされた！';
+
+  return (
+    <div className="fixed inset-0 z-50 pointer-events-none flex flex-col items-center justify-center bg-slate-950/75 backdrop-blur-[2px] p-4 overflow-hidden">
+      <div className="mb-4 px-4 py-1.5 rounded-full bg-slate-900/95 border border-amber-400/80 text-xs font-black tracking-widest text-amber-300 shadow-lg">
+        {badgeText}
+      </div>
+
+      <div className="flex items-center justify-center gap-6 w-full max-w-sm" style={{ perspective: '1000px' }}>
+        {/* 攻撃側カード */}
+        <div className="anim-battle-rise-l">
+          <div
+            className={`w-36 h-48 rounded-2xl border-2 border-sky-400 bg-slate-900 overflow-hidden shadow-[0_0_24px_rgba(56,189,248,0.5)] relative ${
+              outcome === 'WIN' ? 'anim-atk-win' : outcome === 'DRAW' ? 'anim-draw-l' : 'anim-atk-lose'
+            }`}
+          >
+            <div className="h-32 w-full bg-slate-950">
+              <CardArt id={atkImg} art={attacker.art} color={attacker.color} />
+            </div>
+            <div className="p-2 text-center bg-slate-950/90">
+              <div className="text-[10px] font-black truncate text-sky-200">{attacker.name}</div>
+              <div className="text-[11px] font-black text-amber-300">AP {attacker.curAp} / HP {attacker.curHp}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 防御側カード */}
+        <div className="anim-battle-rise-r">
+          <div
+            className={`w-36 h-48 relative ${
+              outcome === 'LOSE' ? 'anim-def-counter' : outcome === 'DRAW' ? 'anim-draw-r' : ''
+            }`}
+          >
+            {outcome === 'WIN' && weapon === 'saber' ? (
+              <>
+                <div className="absolute inset-0 rounded-2xl border-2 border-rose-400 bg-slate-900 overflow-hidden shadow-[0_0_24px_rgba(244,63,94,0.45)] anim-kesa-top">
+                  <div className="h-32 w-full bg-slate-950"><CardArt id={defImg} art={defender.art} color={defender.color} /></div>
+                  <div className="p-2 text-center bg-slate-950/90">
+                    <div className="text-[10px] font-black truncate text-rose-200">{defender.name}</div>
+                    <div className="text-[11px] font-black text-rose-300">AP {defender.curAp} / HP {defender.curHp}</div>
+                  </div>
+                </div>
+                <div className="absolute inset-0 rounded-2xl border-2 border-rose-400 bg-slate-900 overflow-hidden shadow-[0_0_24px_rgba(244,63,94,0.45)] anim-kesa-bottom">
+                  <div className="h-32 w-full bg-slate-950"><CardArt id={defImg} art={defender.art} color={defender.color} /></div>
+                  <div className="p-2 text-center bg-slate-950/90">
+                    <div className="text-[10px] font-black truncate text-rose-200">{defender.name}</div>
+                    <div className="text-[11px] font-black text-rose-300">AP {defender.curAp} / HP {defender.curHp}</div>
+                  </div>
+                </div>
+                <div className="absolute inset-x-[-28px] top-1/2 h-2.5 bg-gradient-to-r from-transparent via-rose-400 to-white shadow-[0_0_20px_rgba(244,63,94,1)] anim-saber-slash" />
+              </>
+            ) : (
+              <div
+                className={`w-full h-full rounded-2xl border-2 border-rose-400 bg-slate-900 overflow-hidden shadow-[0_0_24px_rgba(244,63,94,0.45)] relative ${
+                  outcome === 'WIN' ? 'anim-def-burn' : ''
+                }`}
+              >
+                <div className="h-32 w-full bg-slate-950">
+                  <CardArt id={defImg} art={defender.art} color={defender.color} />
+                </div>
+                <div className="p-2 text-center bg-slate-950/90">
+                  <div className="text-[10px] font-black truncate text-rose-200">{defender.name}</div>
+                  <div className="text-[11px] font-black text-rose-300">AP {defender.curAp} / HP {defender.curHp}</div>
+                </div>
+
+                {/* ビームライフル：中央に焦げた貫通穴 */}
+                {outcome === 'WIN' && weapon === 'rifle' && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="w-16 h-16 rounded-full bg-slate-950 border-4 border-orange-500 shadow-[0_0_22px_rgba(249,115,22,0.95),inset_0_0_16px_#000] anim-hole-pop" />
+                  </div>
+                )}
+
+                {/* バルカン：小さい弾痕が連続で空く */}
+                {outcome === 'WIN' && weapon === 'vulcan' && vulcanHoles.map((h, i) => (
+                  <div
+                    key={i}
+                    style={{ top: h.top, left: h.left, animationDelay: h.delay }}
+                    className="absolute w-5 h-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-950 border-2 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.95)] anim-vulcan-hole"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function PackCardTile({ card, isFlipped, ownedCount, onFlip, onInspect }) {
   const handlers = useLongPressHandlers({
@@ -456,9 +639,16 @@ function App() {
   const [giftInput, setGiftInput] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
 
+  const [friendSearchId, setFriendSearchId] = useState('');
+  const [foundPlayer, setFoundPlayer] = useState(null);
+  const [friendSearchMsg, setFriendSearchMsg] = useState('');
+  const [incomingFriendReq, setIncomingFriendReq] = useState(null);
+
   const [incomingInvite, setIncomingInvite] = useState(null);
   const [isWaiting, setIsWaiting] = useState(false);
   const [waitingList, setWaitingList] = useState([]);
+  const [roomData, setRoomData] = useState(null);
+  const [selectedOnlineDeckId, setSelectedOnlineDeckId] = useState(STARTER_DECKS[0].id);
 
   const [packCards, setPackCards] = useState([]);
   const [flippedIdx, setFlippedIdx] = useState({});
@@ -489,19 +679,28 @@ function App() {
   const [zoneHit, setZoneHit] = useState(null);
   const [lrSpawnUid, setLrSpawnUid] = useState(null);
   const [pendingBlock, setPendingBlock] = useState(null);
+
+  // 追加：召喚投影＆戦闘カットイン state
+  const [summonFx, setSummonFx] = useState(null);
+  const [battleCutin, setBattleCutin] = useState(null);
+
   const unsubRef = useRef(null);
   const inviteUnsubRef = useRef(null);
+  const friendReqUnsubRef = useRef(null);
+  const profileUnsubRef = useRef(null);
   const waitingUnsubRef = useRef(null);
 
   useEffect(() => () => {
     stopBGM();
     if (unsubRef.current) unsubRef.current();
     if (inviteUnsubRef.current) inviteUnsubRef.current();
+    if (friendReqUnsubRef.current) friendReqUnsubRef.current();
+    if (profileUnsubRef.current) profileUnsubRef.current();
     if (waitingUnsubRef.current) waitingUnsubRef.current();
   }, []);
 
   const toggleBgm = () => { if (bgmOn) { stopBGM(); setBgmOn(false); } else { startBGM(); setBgmOn(true); } };
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2300); };
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2400); };
   const announce = (text) => { setSpeechText(text); speak(text, voiceOn); };
   const triggerWeaponFx = (weapon, dir, lane = 1) => { setAttackFx({ weapon, dir, lane, key: Date.now() }); setTimeout(() => setAttackFx(null), 680); };
   const triggerExplosions = (uids) => { if (!uids.length) return; setExplodingUids(uids); setTimeout(() => setExplodingUids([]), 780); };
@@ -509,20 +708,117 @@ function App() {
   const triggerUnitHit = (uids) => { setHitUids(uids); setTimeout(() => setHitUids([]), 420); };
   const triggerZoneHit = (zone) => { setZoneHit(zone); setTimeout(() => setZoneHit(null), 420); };
   const triggerLrSpawn = (uid) => { setLrSpawnUid(uid); setTimeout(() => setLrSpawnUid(null), 1100); };
-  const updateSave = (next) => { setSave(next); persistSaveData(next); };
+  const triggerSummonProjection = (card) => {
+    setSummonFx({ ...card, key: Date.now() });
+    setTimeout(() => setSummonFx(null), 1250);
+  };
+  const playBattleCutin = ({ attacker, defender, weapon, outcome }, onDone) => {
+    setBattleCutin({ attacker, defender, weapon, outcome, key: Date.now() });
+    if (outcome === 'WIN') {
+      playSE(weapon);
+      if (weapon === 'vulcan') {
+        [100, 200, 300, 400].forEach((d) => setTimeout(() => playSE('vulcan'), d));
+      }
+      setTimeout(() => playSE('boom'), 520);
+    } else if (outcome === 'DRAW') {
+      setTimeout(() => playSE('boom'), 360);
+    } else {
+      setTimeout(() => playSE('boom'), 320);
+    }
+    setTimeout(() => {
+      setBattleCutin(null);
+      onDone?.();
+    }, 1500);
+  };
 
   const allDecks = [...STARTER_DECKS, ...save.customDecks];
   const getDeckCards = (id) => (allDecks.find((d) => d.id === id) || STARTER_DECKS[0]).cards;
   const getDeckName = (id) => (allDecks.find((d) => d.id === id) || STARTER_DECKS[0]).name;
 
+  const syncProfileToCloud = async (db, nextSave) => {
+    if (!db || !nextSave.playerId) return;
+    try {
+      await setDoc(
+        doc(db, 'artifacts', APP_ID, 'public', 'data', 'players', nextSave.playerId),
+        {
+          playerId: nextSave.playerId,
+          name: nextSave.playerName || 'パイロット',
+          friends: Array.isArray(nextSave.friends) ? nextSave.friends : [],
+          updatedAt: Date.now(),
+        },
+        { merge: true }
+      );
+    } catch {}
+  };
+
+  const updateSave = (next) => {
+    setSave(next);
+    persistSaveData(next);
+    if (fb.db) syncProfileToCloud(fb.db, next);
+  };
+
   const ensureFirebase = async () => {
     const res = await initFirebase();
     setFb({ db: res.db, uid: res.uid, status: res.error ? `エラー: ${res.error}` : '接続完了' });
-    if (res.db && save.playerId && !inviteUnsubRef.current) {
-      inviteUnsubRef.current = onSnapshot(doc(res.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId), (snap) => {
-        if (snap.exists() && snap.data().roomCode) { playSE('rare'); setIncomingInvite(snap.data()); } else setIncomingInvite(null);
-      });
+    if (res.db && save.playerId) {
+      const myProfileRef = doc(res.db, 'artifacts', APP_ID, 'public', 'data', 'players', save.playerId);
+      try {
+        const snap = await getDoc(myProfileRef);
+        if (snap.exists()) {
+          const cloud = snap.data();
+          const cloudFriends = Array.isArray(cloud.friends) ? cloud.friends : [];
+          if (cloudFriends.length > 0 || save.friends.length > 0) {
+            const mergedMap = new Map();
+            [...cloudFriends, ...save.friends].forEach((f) => {
+              if (f && f.id) mergedMap.set(f.id, f);
+            });
+            const merged = Array.from(mergedMap.values());
+            if (merged.length !== save.friends.length) {
+              const next = { ...save, friends: merged };
+              setSave(next);
+              persistSaveData(next);
+            }
+          }
+        }
+        await syncProfileToCloud(res.db, save);
+      } catch {}
+
+      if (!profileUnsubRef.current) {
+        profileUnsubRef.current = onSnapshot(myProfileRef, (snap) => {
+          if (!snap.exists()) return;
+          const cloudFriends = Array.isArray(snap.data().friends) ? snap.data().friends : [];
+          setSave((prev) => {
+            const map = new Map();
+            [...(prev.friends || []), ...cloudFriends].forEach((f) => {
+              if (f && f.id) map.set(f.id, f);
+            });
+            const merged = Array.from(map.values());
+            if (merged.length === (prev.friends || []).length) return prev;
+            const next = { ...prev, friends: merged };
+            persistSaveData(next);
+            return next;
+          });
+        });
+      }
+
+      if (!inviteUnsubRef.current) {
+        inviteUnsubRef.current = onSnapshot(doc(res.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId), (snap) => {
+          if (snap.exists() && snap.data().roomCode) { playSE('rare'); setIncomingInvite(snap.data()); } else setIncomingInvite(null);
+        });
+      }
+
+      if (!friendReqUnsubRef.current) {
+        friendReqUnsubRef.current = onSnapshot(doc(res.db, 'artifacts', APP_ID, 'public', 'data', 'friend_requests', save.playerId), (snap) => {
+          if (snap.exists() && snap.data().fromId) {
+            playSE('rare');
+            setIncomingFriendReq(snap.data());
+          } else {
+            setIncomingFriendReq(null);
+          }
+        });
+      }
     }
+
     if (res.db && !waitingUnsubRef.current) {
       waitingUnsubRef.current = onSnapshot(collection(res.db, 'artifacts', APP_ID, 'public', 'data', 'waiting_room'), (snap) => {
         const now = Date.now(); const rows = [];
@@ -556,6 +852,79 @@ function App() {
     if (fb.db && save.playerId) await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'waiting_room', save.playerId)).catch(() => {});
   };
 
+  const searchFriendById = async () => {
+    const id = friendSearchId.trim().toUpperCase();
+    setFoundPlayer(null);
+    if (id.length !== 6) return setFriendSearchMsg('6桁のIDを入力してください');
+    if (id === save.playerId) return setFriendSearchMsg('自分のIDです');
+    const { db, error } = await ensureFirebase();
+    if (!db) return setFriendSearchMsg(error || 'Firebase未接続');
+    setFriendSearchMsg('検索中...');
+    const snap = await getDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'players', id));
+    if (!snap.exists()) {
+      setFriendSearchMsg('プレイヤーが見つかりませんでした（相手も一度アプリを開いている必要があります）');
+      return;
+    }
+    const p = snap.data();
+    setFoundPlayer({ id: p.playerId || id, name: p.name || 'パイロット' });
+    setFriendSearchMsg('');
+  };
+
+  const sendFriendRequest = async (target) => {
+    if (!target) return;
+    const { db, error } = await ensureFirebase();
+    if (!db) return setFriendSearchMsg(error || 'Firebase未接続');
+    if (save.friends.some((f) => f.id === target.id)) return showToast('すでにフレンド登録済みです');
+    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'friend_requests', target.id), {
+      fromId: save.playerId,
+      fromName: save.playerName || 'パイロット',
+      createdAt: Date.now(),
+    });
+    playSE('click');
+    showToast(`${target.name} にフレンド申請を送りました！`);
+    setFoundPlayer(null);
+    setFriendSearchId('');
+  };
+
+  const acceptFriendRequest = async () => {
+    if (!incomingFriendReq) return;
+    const { db } = await ensureFirebase();
+    const sender = { id: incomingFriendReq.fromId, name: incomingFriendReq.fromName || 'パイロット' };
+
+    const myNextFriends = save.friends.some((f) => f.id === sender.id)
+      ? save.friends
+      : [...save.friends, sender];
+    const nextSave = { ...save, friends: myNextFriends };
+    updateSave(nextSave);
+
+    if (db) {
+      try {
+        const senderRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'players', sender.id);
+        const sSnap = await getDoc(senderRef);
+        const sFriends = sSnap.exists() && Array.isArray(sSnap.data().friends) ? sSnap.data().friends : [];
+        if (!sFriends.some((f) => f.id === save.playerId)) {
+          await setDoc(senderRef, { friends: [...sFriends, { id: save.playerId, name: save.playerName || 'パイロット' }], updatedAt: Date.now() }, { merge: true });
+        }
+        await deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'friend_requests', save.playerId));
+      } catch {}
+    }
+    setIncomingFriendReq(null);
+    playSE('rare');
+    showToast(`🤝 ${sender.name} と相互フレンドになりました！`);
+  };
+
+  const declineFriendRequest = async () => {
+    if (fb.db && save.playerId) {
+      await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'friend_requests', save.playerId)).catch(() => {});
+    }
+    setIncomingFriendReq(null);
+  };
+
+  const removeFriend = (fid) => {
+    updateSave({ ...save, friends: save.friends.filter((f) => f.id !== fid) });
+    showToast('フレンド一覧から削除しました');
+  };
+
   const handleLogoTap = () => {
     setScreen('HOME'); const next = logoTaps + 1;
     if (next >= 5) { setLogoTaps(0); if (isOwner) showToast('すでにオーナーモードONです'); else { setPinInput(''); setShowPinModal(true); } } else setLogoTaps(next);
@@ -575,13 +944,31 @@ function App() {
     setGiftInput(''); playSE('rare'); showToast(`🎁 +${parsed.amount} GP！`);
   };
 
+  const createRoomPayload = (uid, logMsg) => ({
+    status: 'WAITING',
+    hostUid: uid,
+    hostName: save.playerName || 'P1',
+    guestName: '',
+    turn: 1,
+    active: 'P1',
+    winner: null,
+    p1Ready: false,
+    p2Ready: false,
+    p1DeckName: '',
+    p2DeckName: '',
+    P1: null,
+    P2: null,
+    log: logMsg,
+  });
+
   const inviteTargetPlayer = async (targetId, targetName) => {
     const { db, uid, error } = await ensureFirebase(); if (!db) return setLobbyMsg(error || 'Firebase未設定');
     const code = makeCode6();
-    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), { status: 'WAITING', hostUid: uid, turn: 1, active: 'P1', winner: null, P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: `${targetName} の参加を待っています...` });
+    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), createRoomPayload(uid, `${targetName} の参加を待っています...`));
     await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'invites', targetId), { fromId: save.playerId, fromName: save.playerName || 'パイロット', roomCode: code, createdAt: Date.now() });
-    setRoomCode(code); setOnlineRole('P1'); setLobbyMsg(`${targetName} に対戦申込を送りました！`); playSE('rare'); subscribeRoom(db, code);
+    setRoomCode(code); setOnlineRole('P1'); setSelectedOnlineDeckId(myDeckId); setLobbyMsg(`${targetName} に対戦申込を送りました！相手が受けたらデッキ選択に進みます。`); playSE('rare'); subscribeRoom(db, code);
   };
+
   const acceptInvite = async () => {
     if (!incomingInvite) return; const targetCode = incomingInvite.roomCode; if (isWaiting) await leaveWaitingRoom();
     if (fb.db && save.playerId) await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
@@ -592,34 +979,76 @@ function App() {
     setIncomingInvite(null);
   };
 
+  const createRoom = async () => {
+    const { db, uid, error } = await ensureFirebase(); if (!db) return setLobbyMsg(error || 'Firebase未設定');
+    const code = makeCode6();
+    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), createRoomPayload(uid, '対戦相手の参加を待っています...'));
+    setRoomCode(code); setOnlineRole('P1'); setSelectedOnlineDeckId(myDeckId); setLobbyMsg(`ルーム ${code} を作成しました！`); subscribeRoom(db, code);
+  };
+
+  const joinRoomByCode = async (rawCode) => {
+    const code = rawCode.trim().toUpperCase(); if (code.length !== 6) return setLobbyMsg('6桁のコードを入力');
+    const { db, uid, error } = await ensureFirebase(); if (!db) return setLobbyMsg(error || 'Firebase未設定');
+    const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code); const snap = await getDoc(ref);
+    if (!snap.exists()) return setLobbyMsg('ルームが見つかりません'); if (isWaiting) await leaveWaitingRoom();
+    await updateDoc(ref, {
+      status: 'DECK_SELECT',
+      guestUid: uid,
+      guestName: save.playerName || 'P2',
+      p1Ready: false,
+      p2Ready: false,
+      log: 'お互いのデッキを選択中...',
+    });
+    setRoomCode(code); setOnlineRole('P2'); setSelectedOnlineDeckId(myDeckId); subscribeRoom(db, code);
+  };
+
+  const subscribeRoom = (db, code) => {
+    if (unsubRef.current) unsubRef.current();
+    unsubRef.current = onSnapshot(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), (snap) => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      setRoomData(data);
+      if (data.status === 'DECK_SELECT') {
+        if (isWaiting) leaveWaitingRoom();
+        setScreen('DECK_SELECT');
+      } else if (data.status === 'PLAYING' && data.P1 && data.P2) {
+        if (isWaiting) leaveWaitingRoom();
+        setGame(data);
+        setScreen('BATTLE');
+      }
+    });
+  };
+
+  const confirmOnlineDeck = async () => {
+    if (!fb.db || !roomCode || !onlineRole || !roomData) return;
+    const ref = doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'rooms', roomCode);
+    const chosenCards = getDeckCards(selectedOnlineDeckId);
+    const chosenName = getDeckName(selectedOnlineDeckId);
+    const patch = onlineRole === 'P1'
+      ? { P1: makePlayer(chosenCards), p1DeckName: chosenName, p1Ready: true }
+      : { P2: makePlayer(chosenCards), p2DeckName: chosenName, p2Ready: true };
+
+    const bothReady = (onlineRole === 'P1' ? true : roomData.p1Ready) && (onlineRole === 'P2' ? true : roomData.p2Ready);
+    if (bothReady) {
+      patch.status = 'PLAYING';
+      patch.log = 'オンライン対戦開始！P1のターンです。';
+    }
+    await updateDoc(ref, patch);
+    playSE(bothReady ? 'rare' : 'click');
+    showToast(bothReady ? 'バトル開始！' : '準備完了！相手を待っています...');
+  };
+
+  const cancelDeckSelect = async () => {
+    if (unsubRef.current) { unsubRef.current(); unsubRef.current = null; }
+    setRoomData(null); setRoomCode(''); setOnlineRole(null); setScreen('HOME');
+  };
+
   const startCpuBattle = () => {
     if (bgmOn) startBGM(); if (isWaiting) leaveWaitingRoom();
     playSE('rare'); announce('ミッション開始！全機、出撃準備！');
     setOnlineRole(null); setPendingBlock(null); setSelectedAttacker(null); setPendingTargetAction(null);
     setGame({ turn: 1, active: 'P1', winner: null, P1: makePlayer(getDeckCards(myDeckId)), P2: makePlayer(getDeckCards(cpuDeckId)), log: 'バトル開始！あなたのターンです。' });
     setScreen('BATTLE');
-  };
-
-  const createRoom = async () => {
-    const { db, uid, error } = await ensureFirebase(); if (!db) return setLobbyMsg(error || 'Firebase未設定');
-    const code = makeCode6();
-    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), { status: 'WAITING', hostUid: uid, turn: 1, active: 'P1', winner: null, P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: '対戦相手の参加を待っています...' });
-    setRoomCode(code); setOnlineRole('P1'); setLobbyMsg(`ルーム ${code} を作成しました！`); subscribeRoom(db, code);
-  };
-  const joinRoomByCode = async (rawCode) => {
-    const code = rawCode.trim().toUpperCase(); if (code.length !== 6) return setLobbyMsg('6桁のコードを入力');
-    const { db, uid, error } = await ensureFirebase(); if (!db) return setLobbyMsg(error || 'Firebase未設定');
-    const ref = doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code); const snap = await getDoc(ref);
-    if (!snap.exists()) return setLobbyMsg('ルームが見つかりません'); if (isWaiting) await leaveWaitingRoom();
-    await updateDoc(ref, { status: 'PLAYING', guestUid: uid, P2: makePlayer(getDeckCards(myDeckId)), log: 'オンライン対戦開始！P1のターンです。' });
-    setRoomCode(code); setOnlineRole('P2'); subscribeRoom(db, code);
-  };
-  const subscribeRoom = (db, code) => {
-    if (unsubRef.current) unsubRef.current();
-    unsubRef.current = onSnapshot(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), (snap) => {
-      if (!snap.exists()) return; const data = snap.data();
-      if (data.status === 'PLAYING') { if (isWaiting) leaveWaitingRoom(); setGame(data); setScreen('BATTLE'); }
-    });
   };
 
   const syncGame = async (nextGame) => {
@@ -633,7 +1062,7 @@ function App() {
 
   const myKey = onlineRole || 'P1';
   const oppKey = myKey === 'P1' ? 'P2' : 'P1';
-  const isMyTurn = game && game.active === myKey && !game.winner && !pendingBlock;
+  const isMyTurn = game && game.active === myKey && !game.winner && !pendingBlock && !battleCutin;
   const canUnitAttack = (u) => u && !u.rested && !u.summonedThisTurn;
 
   const giveEnergy = (unitIdx) => {
@@ -654,10 +1083,12 @@ function App() {
       unit.evolved1 = true; unit.name = evoDef.name; unit.curAp = evoDef.ap; unit.curHp = evoDef.hp; unit.kw = evoDef.kw || unit.kw;
       if (EVO_ART_MAP[evoDef.name]) unit.artId = EVO_ART_MAP[evoDef.name];
       playSE('rare'); evolvedMsg = `✨ ${evoDef.name}に進化！`; announce(`${evoDef.name}に進化した！`);
+      triggerSummonProjection(unit);
     } else if (evoDef?.next && unit.energy >= evoDef.next.at && !unit.evolved2) {
       unit.evolved2 = true; unit.name = evoDef.next.name; unit.curAp = evoDef.next.ap; unit.curHp = evoDef.next.hp; unit.kw = evoDef.next.kw || unit.kw;
       if (EVO_ART_MAP[evoDef.next.name]) unit.artId = EVO_ART_MAP[evoDef.next.name];
       playSE('rare'); evolvedMsg = `🔥 最終進化！${evoDef.next.name}！`; announce(`最終進化！${evoDef.next.name}！`);
+      triggerSummonProjection(unit);
     } else {
       unit.curAp = Math.round(((unit.curAp || 0) + 0.5) * 10) / 10;
       playSE('click');
@@ -692,6 +1123,7 @@ function App() {
     if (card.type === 'UNIT') {
       const deployed = { ...card, curHp: card.hp, curAp: card.ap, rested: false, summonedThisTurn: true, linked: false, energy: 0 };
       gm.field.push(deployed);
+      triggerSummonProjection(deployed);
       if (card.rarity === 'LR') { playSE('rare'); triggerLrSpawn(deployed.uid); announce(`レジェンド降臨！${card.name}！`); }
       else { playSE('click'); announce(`${card.name}、出撃！`); }
       const damagedOpp = [];
@@ -734,6 +1166,7 @@ function App() {
       }
     } else if (card.type === 'BASE') {
       gm.base = { ...card, curHp: card.hp, maxHp: card.hp };
+      triggerSummonProjection(gm.base);
       playSE('rare'); if (gm.deck.length) gm.hand.push(gm.deck.shift());
       announce(`${card.name}、ベースエリアに配備完了！`);
       g.log = `🏰 ${card.name} を配備し1枚ドロー！`;
@@ -802,33 +1235,52 @@ function App() {
 
     const weapon = getWeaponType(atk);
     const lane = targetIdx === 'SHIELD' || targetIdx === 'BASE' ? 1 : targetIdx % 3;
-    atk.rested = true; playSE(weapon); triggerWeaponFx(weapon, 'up', lane);
+    atk.rested = true;
     if (atk.effect === 'atkBuff2') atk.curAp += 2;
 
     if (targetIdx === 'BASE' || (targetIdx === 'SHIELD' && opp.base)) {
       if (!opp.base) return;
+      playSE(weapon); triggerWeaponFx(weapon, 'up', lane);
       opp.base.curHp -= atk.curAp; triggerZoneHit('TOP');
       if (opp.base.curHp <= 0) { playSE('boom'); announce(`${atk.name}が敵ベースを破壊！`); g.log = `💥 ${atk.name} が敵ベースを破壊！`; opp.base = null; }
       else g.log = `${atk.name} → 敵ベース（残HP ${opp.base.curHp}）`;
-    } else if (targetIdx === 'SHIELD') {
+      setSelectedAttacker(null); syncGame(g);
+      return;
+    }
+
+    if (targetIdx === 'SHIELD') {
+      playSE(weapon); triggerWeaponFx(weapon, 'up', lane);
       if (opp.shields <= 0) { g.winner = myKey; playSE('boom'); triggerZoneHit('TOP'); announce('フィニッシュブロー！勝利だ！'); g.log = `${atk.name} のトドメの一撃！勝利！`; }
       else { opp.shields -= 1; playSE('boom'); triggerZoneHit('TOP'); g.log = opp.shields <= 0 ? '最後のシールド破壊！あと1回で勝利！' : `ダイレクトアタック！残りシールド ${opp.shields}`; }
-    } else {
-      const def = opp.field[targetIdx];
-      def.curHp -= atk.curAp;
-      const firstStrikeKill = atk.kw?.includes('先制') && def.curHp <= 0;
-      const hitList = [def.uid];
-      if (!firstStrikeKill) { atk.curHp -= def.curAp; hitList.push(atk.uid); }
+      setSelectedAttacker(null); syncGame(g);
+      return;
+    }
+
+    // ユニット同士のバトル：カットイン演出後に盤面を確定
+    const def = opp.field[targetIdx];
+    const atkSnap = { ...atk };
+    const defSnap = { ...def };
+    const simDefHp = def.curHp - atk.curAp;
+    const firstStrikeKill = atk.kw?.includes('先制') && simDefHp <= 0;
+    const simAtkHp = firstStrikeKill ? atk.curHp : atk.curHp - def.curAp;
+    const defDies = simDefHp <= 0;
+    const atkDies = simAtkHp <= 0;
+    const outcome = defDies && !atkDies ? 'WIN' : defDies && atkDies ? 'DRAW' : 'LOSE';
+
+    setSelectedAttacker(null);
+    playBattleCutin({ attacker: atkSnap, defender: defSnap, weapon, outcome }, () => {
+      def.curHp = simDefHp;
+      atk.curHp = simAtkHp;
       const deadList = [];
       if (def.curHp <= 0) deadList.push(def.uid);
       if (atk.curHp <= 0) deadList.push(atk.uid);
-      triggerUnitHit(hitList);
-      if (deadList.length) { playSE('boom'); triggerExplosions(deadList); }
-      g.log = `${atk.name} → ${def.name}${deadList.includes(def.uid) ? ' 撃破！' : ''}`;
+      triggerUnitHit([def.uid, ...(firstStrikeKill ? [] : [atk.uid])]);
+      if (deadList.length) triggerExplosions(deadList);
+      g.log = `${atk.name} → ${def.name}${outcome === 'WIN' ? ' 撃破！' : outcome === 'DRAW' ? ' 相打ち！' : ' 反撃で撃破された！'}`;
       me.field = me.field.filter((u) => u.curHp > 0);
       opp.field = opp.field.filter((u) => u.curHp > 0);
-    }
-    setSelectedAttacker(null); syncGame(g);
+      syncGame(g);
+    });
   };
 
   const endTurn = () => {
@@ -857,31 +1309,47 @@ function App() {
     if (!pendingBlock) return;
     const g = structuredClone(pendingBlock.state);
     const atk = g.P2.field.find((u) => u.uid === pendingBlock.attackerUid);
-    if (atk) {
-      if (blockerIdx !== null && g.P1.field[blockerIdx]) {
-        const blk = g.P1.field[blockerIdx];
-        blk.rested = true; blk.curHp -= atk.curAp; atk.curHp -= blk.curAp;
-        playSE('block'); triggerShields([blk.uid]); triggerUnitHit([blk.uid, atk.uid]);
+    if (!atk) { setPendingBlock(null); finishCpuTurn(g); return; }
+
+    if (blockerIdx !== null && g.P1.field[blockerIdx]) {
+      const blk = g.P1.field[blockerIdx];
+      blk.rested = true;
+      const weapon = getWeaponType(atk);
+      const atkSnap = { ...atk };
+      const blkSnap = { ...blk };
+      const simBlkHp = blk.curHp - atk.curAp;
+      const simAtkHp = atk.curHp - blk.curAp;
+      const outcome = simBlkHp <= 0 && simAtkHp > 0 ? 'WIN' : simBlkHp <= 0 && simAtkHp <= 0 ? 'DRAW' : 'LOSE';
+
+      setPendingBlock(null);
+      playBattleCutin({ attacker: atkSnap, defender: blkSnap, weapon, outcome }, () => {
+        blk.curHp = simBlkHp;
+        atk.curHp = simAtkHp;
         const deadList = [];
         if (blk.curHp <= 0) deadList.push(blk.uid);
         if (atk.curHp <= 0) deadList.push(atk.uid);
-        if (deadList.length) { playSE('boom'); triggerExplosions(deadList); }
+        triggerShields([blk.uid]);
+        triggerUnitHit([blk.uid, atk.uid]);
+        if (deadList.length) triggerExplosions(deadList);
         g.log = `${blk.name} がブロック！`;
-        g.P1.field = g.P1.field.filter((u) => u.curHp > 0); g.P2.field = g.P2.field.filter((u) => u.curHp > 0);
-      } else {
-        if (g.P1.base) {
-          g.P1.base.curHp -= atk.curAp; triggerZoneHit('BOTTOM');
-          if (g.P1.base.curHp <= 0) { playSE('boom'); g.P1.base = null; g.log = 'ベースが破壊された！'; }
-          else g.log = `ベースに攻撃（残HP ${g.P1.base.curHp}）`;
-        } else if (g.P1.shields <= 0) { g.winner = 'P2'; playSE('boom'); triggerZoneHit('BOTTOM'); }
-        else { g.P1.shields -= 1; playSE('boom'); triggerZoneHit('BOTTOM'); g.log = `シールド被弾！残り ${g.P1.shields}`; }
-      }
+        g.P1.field = g.P1.field.filter((u) => u.curHp > 0);
+        g.P2.field = g.P2.field.filter((u) => u.curHp > 0);
+        finishCpuTurn(g);
+      });
+      return;
     }
+
+    if (g.P1.base) {
+      g.P1.base.curHp -= atk.curAp; triggerZoneHit('BOTTOM');
+      if (g.P1.base.curHp <= 0) { playSE('boom'); g.P1.base = null; g.log = 'ベースが破壊された！'; }
+      else g.log = `ベースに攻撃（残HP ${g.P1.base.curHp}）`;
+    } else if (g.P1.shields <= 0) { g.winner = 'P2'; playSE('boom'); triggerZoneHit('BOTTOM'); }
+    else { g.P1.shields -= 1; playSE('boom'); triggerZoneHit('BOTTOM'); g.log = `シールド被弾！残り ${g.P1.shields}`; }
     setPendingBlock(null); finishCpuTurn(g);
   };
 
   useEffect(() => {
-    if (screen !== 'BATTLE' || onlineRole || !game || game.active !== 'P2' || game.winner || pendingBlock) return;
+    if (screen !== 'BATTLE' || onlineRole || !game || game.active !== 'P2' || game.winner || pendingBlock || battleCutin) return;
     const timer = setTimeout(() => {
       const g = structuredClone(game);
       const cpu = g.P2; const pl = g.P1;
@@ -905,7 +1373,7 @@ function App() {
       finishCpuTurn(g);
     }, 900);
     return () => clearTimeout(timer);
-  }, [game, screen, onlineRole, pendingBlock]);
+  }, [game, screen, onlineRole, pendingBlock, battleCutin]);
 
   const openPack = (pack, times = 1) => {
     const totalCost = pack.cost * times;
@@ -967,6 +1435,10 @@ function App() {
       {zoneHit === 'BOTTOM' && <div className="fixed bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />}
       {toast && <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-full shadow-lg text-xs whitespace-nowrap">{toast}</div>}
 
+      {/* 追加：召喚投影＆戦闘カットイン */}
+      {summonFx && <SummonProjectionOverlay key={summonFx.key} card={summonFx} />}
+      {battleCutin && <BattleCutinOverlay key={battleCutin.key} fx={battleCutin} />}
+
       {screen !== 'BATTLE' && (
         <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
           <button onClick={handleLogoTap} className="font-black text-sky-400 tracking-wider select-none">GCG SIM {isOwner && <span className="text-amber-400 text-xs">👑</span>}</button>
@@ -992,7 +1464,7 @@ function App() {
             </select>
           </div>
           <button onClick={startCpuBattle} className="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 font-black text-lg shadow-lg">⚔️ CPU対戦スタート</button>
-          <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦・待機所 ({waitingList.length}人待機中)</button>
+          <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦・フレンド ({waitingList.length}人待機中)</button>
           <div className="grid grid-cols-3 gap-2">
             <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-3.5 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow text-xs">
               🎁 パック {(save.bonusTickets || 0) > 0 && <span className="ml-0.5 px-1 py-0.5 rounded bg-slate-950 text-amber-300 text-[9px]">👑{save.bonusTickets}</span>}
@@ -1003,7 +1475,7 @@ function App() {
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
             <div className="text-xs font-bold text-slate-300">🎁 ギフトコード / ボーナスチケット入力</div>
             <div className="flex gap-2">
-              <input value={giftInput} onChange={(e) => setGiftInput(e.target.value)} placeholder="GCG-1500-... / GCG-BONUS-..." className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs uppercase font-bold" />
+              <input value={giftInput} onChange={(e) => setGiftInput(e.target.value)} placeholder="コードを入力..." className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs uppercase font-bold" />
               <button onClick={redeemGiftCode} className="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-black text-xs">受取</button>
             </div>
           </div>
@@ -1031,10 +1503,55 @@ function App() {
         </div>
       )}
 
+      {screen === 'DECK_SELECT' && roomData && (
+        <div className="p-4 max-w-md mx-auto space-y-4">
+          <div className="text-center space-y-1">
+            <div className="text-xs font-black text-emerald-400 tracking-wider">ONLINE MATCH</div>
+            <h2 className="text-xl font-black">🃏 デッキを選択してください</h2>
+            <div className="text-[11px] text-slate-400">ルーム: <span className="text-amber-300 font-bold">{roomCode}</span></div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className={`p-3 rounded-xl border text-center ${roomData.p1Ready ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-900 border-slate-700'}`}>
+              <div className="text-[10px] text-slate-400">P1 ({roomData.hostName || 'Host'})</div>
+              <div className="text-xs font-black mt-1">{roomData.p1Ready ? '✅ 準備OK' : '選択中...'}</div>
+            </div>
+            <div className={`p-3 rounded-xl border text-center ${roomData.p2Ready ? 'bg-emerald-950/60 border-emerald-400' : 'bg-slate-900 border-slate-700'}`}>
+              <div className="text-[10px] text-slate-400">P2 ({roomData.guestName || 'Guest'})</div>
+              <div className="text-xs font-black mt-1">{roomData.p2Ready ? '✅ 準備OK' : '選択中...'}</div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-3">
+            <label className="text-xs text-slate-400 block">この対戦で使うデッキ</label>
+            <select
+              value={selectedOnlineDeckId}
+              disabled={onlineRole === 'P1' ? roomData.p1Ready : roomData.p2Ready}
+              onChange={(e) => setSelectedOnlineDeckId(e.target.value)}
+              className="w-full bg-slate-800 p-3 rounded-lg font-bold text-sm"
+            >
+              {allDecks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <button
+              onClick={confirmOnlineDeck}
+              disabled={onlineRole === 'P1' ? roomData.p1Ready : roomData.p2Ready}
+              className={`w-full py-3.5 rounded-xl font-black text-sm ${
+                (onlineRole === 'P1' ? roomData.p1Ready : roomData.p2Ready)
+                  ? 'bg-slate-700 text-slate-300'
+                  : 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950'
+              }`}
+            >
+              {(onlineRole === 'P1' ? roomData.p1Ready : roomData.p2Ready) ? '相手の準備完了を待っています...' : '✅ このデッキで決定！'}
+            </button>
+          </div>
+
+          <button onClick={cancelDeckSelect} className="w-full py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-rose-300">退出する</button>
+        </div>
+      )}
+
       {screen === 'PACK' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <h2 className="font-black text-lg">🎁 ブースターパック選択</h2>
-
           <div className="p-4 rounded-xl bg-gradient-to-r from-amber-400 via-fuchsia-600 to-indigo-700 space-y-2 shadow-lg border border-amber-200/60">
             <div className="flex items-center justify-between">
               <div className="font-black text-sm">👑 オーナーボーナスパック（1枚入）</div>
@@ -1042,17 +1559,12 @@ function App() {
             </div>
             <div className="text-[11px] opacity-95">別バージョン5枚限定収録（サトシ/ミュウツー/カビゴン/ギャラドス/カイリュー）</div>
             <div className="flex gap-2 pt-1">
-              <button onClick={openBonusPack} className="flex-1 bg-slate-950 text-amber-300 py-2.5 rounded-lg font-black text-xs">
-                チケット1枚で開封（1枚確定）
-              </button>
+              <button onClick={openBonusPack} className="flex-1 bg-slate-950 text-amber-300 py-2.5 rounded-lg font-black text-xs">チケット1枚で開封（1枚確定）</button>
               {isOwner && (
-                <button onClick={() => { updateSave({ ...save, bonusTickets: (save.bonusTickets || 0) + 1 }); showToast('オーナー用チケットを+1しました'); }} className="bg-amber-300 text-slate-950 px-3 py-2.5 rounded-lg font-black text-xs">
-                  +1枚
-                </button>
+                <button onClick={() => { updateSave({ ...save, bonusTickets: (save.bonusTickets || 0) + 1 }); showToast('オーナー用チケットを+1しました'); }} className="bg-amber-300 text-slate-950 px-3 py-2.5 rounded-lg font-black text-xs">+1枚</button>
               )}
             </div>
           </div>
-
           <div className="space-y-3">
             {PACKS.map((p) => (
               <div key={p.id} className={`p-4 rounded-xl bg-gradient-to-r ${p.color} space-y-2 shadow-lg`}>
@@ -1070,14 +1582,7 @@ function App() {
               <div className="flex items-center justify-between"><span className="text-xs font-bold text-amber-300">タップでめくる／長押しで詳細！</span><button onClick={flipAllCards} className="bg-sky-600 px-3 py-1 rounded-lg text-xs font-bold">すべてめくる</button></div>
               <div className={`grid ${packCards.length === 1 ? 'grid-cols-1 max-w-[160px] mx-auto' : 'grid-cols-3'} gap-2`}>
                 {packCards.map((c, i) => (
-                  <PackCardTile
-                    key={i}
-                    card={c}
-                    isFlipped={!!flippedIdx[i]}
-                    ownedCount={save.inventory[c.id] || 0}
-                    onFlip={() => flipCard(i, c.rarity)}
-                    onInspect={(card) => { playSE('click'); setInspectCard(card); }}
-                  />
+                  <PackCardTile key={i} card={c} isFlipped={!!flippedIdx[i]} ownedCount={save.inventory[c.id] || 0} onFlip={() => flipCard(i, c.rarity)} onInspect={(card) => { playSE('click'); setInspectCard(card); }} />
                 ))}
               </div>
             </div>
@@ -1106,15 +1611,7 @@ function App() {
               const owned = save.inventory[c.id] || 0;
               const inDeck = editCards[c.id] || 0;
               return (
-                <DeckCardRow
-                  key={c.id}
-                  card={c}
-                  owned={owned}
-                  inDeck={inDeck}
-                  onDec={() => setEditCards({ ...editCards, [c.id]: Math.max(0, inDeck - 1) })}
-                  onInc={() => setEditCards({ ...editCards, [c.id]: Math.min(4, owned, inDeck + 1) })}
-                  onInspect={(card) => { playSE('click'); setInspectCard(card); }}
-                />
+                <DeckCardRow key={c.id} card={c} owned={owned} inDeck={inDeck} onDec={() => setEditCards({ ...editCards, [c.id]: Math.max(0, inDeck - 1) })} onInc={() => setEditCards({ ...editCards, [c.id]: Math.min(4, owned, inDeck + 1) })} onInspect={(card) => { playSE('click'); setInspectCard(card); }} />
               );
             })}
           </div>
@@ -1123,7 +1620,46 @@ function App() {
 
       {screen === 'LOBBY' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
-          <div className="text-xs bg-slate-900 p-3 rounded-lg border border-slate-800">通信状態: <span className="text-emerald-400 font-bold">{fb.status}</span></div>
+          <div className="text-xs bg-slate-900 p-3 rounded-lg border border-slate-800 flex justify-between items-center">
+            <span>通信状態: <span className="text-emerald-400 font-bold">{fb.status}</span></span>
+            <span className="text-amber-300 font-black">ID: {save.playerId}</span>
+          </div>
+
+          <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <div className="text-xs font-bold text-slate-300">👤 プレイヤー名</div>
+            <input value={save.playerName} onChange={(e) => updateSave({ ...save, playerName: e.target.value })} maxLength={12} className="w-full bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold" />
+          </div>
+
+          <div className="bg-slate-900 p-3.5 rounded-xl border-2 border-emerald-500/50 space-y-2.5">
+            <div className="text-xs font-black text-emerald-400">🔍 フレンド検索・相互登録</div>
+            <div className="flex gap-2">
+              <input value={friendSearchId} onChange={(e) => setFriendSearchId(e.target.value)} maxLength={6} placeholder="相手の6桁ID" className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs uppercase font-bold" />
+              <button onClick={searchFriendById} className="bg-emerald-500 text-slate-950 px-4 py-2 rounded-lg font-black text-xs">検索</button>
+            </div>
+            {friendSearchMsg && <div className="text-[11px] text-amber-300">{friendSearchMsg}</div>}
+            {foundPlayer && (
+              <div className="flex items-center justify-between bg-slate-950 p-2.5 rounded-lg border border-emerald-400/60">
+                <div><div className="text-xs font-bold">{foundPlayer.name}</div><div className="text-[10px] text-slate-400">ID: {foundPlayer.id}</div></div>
+                <button onClick={() => sendFriendRequest(foundPlayer)} className="bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black">申請を送る</button>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <div className="text-xs font-black text-sky-300">🤝 フレンド一覧（{save.friends.length}人）</div>
+            {save.friends.length === 0 ? (
+              <div className="text-[11px] text-slate-500 text-center py-2">まだフレンドがいません</div>
+            ) : save.friends.map((f) => (
+              <div key={f.id} className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg border border-slate-800">
+                <div><div className="text-xs font-bold">{f.name}</div><div className="text-[10px] text-slate-400">ID: {f.id}</div></div>
+                <div className="flex gap-1.5">
+                  <button onClick={() => inviteTargetPlayer(f.id, f.name)} className="bg-sky-500 text-slate-950 px-2.5 py-1.5 rounded-lg text-[11px] font-black">⚔️ 申込</button>
+                  <button onClick={() => removeFriend(f.id)} className="bg-slate-800 text-rose-300 px-2 py-1.5 rounded-lg text-[11px]">削除</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
           <div className="bg-slate-900 p-3.5 rounded-xl border-2 border-sky-500/60 space-y-3">
             <div className="flex items-center justify-between"><div className="text-xs font-black text-sky-400">🛋️ オンライン待機所（{waitingList.length}人）</div>{isWaiting ? <button onClick={leaveWaitingRoom} className="bg-rose-600 px-3 py-1.5 rounded-lg text-[11px] font-black">出る</button> : <button onClick={enterWaitingRoom} className="bg-sky-500 text-slate-950 px-3 py-1.5 rounded-lg text-[11px] font-black">入る</button>}</div>
             {waitingList.length === 0 ? <div className="text-[11px] text-slate-500 text-center py-2">待機中のプレイヤーはいません</div> : waitingList.map((p) => (
@@ -1133,10 +1669,7 @@ function App() {
               </div>
             ))}
           </div>
-          <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
-            <div className="text-xs font-bold text-slate-300">👤 自分のID: <span className="text-amber-400">{save.playerId}</span></div>
-            <input value={save.playerName} onChange={(e) => updateSave({ ...save, playerName: e.target.value })} maxLength={12} className="w-full bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold" />
-          </div>
+
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-3">
             <button onClick={createRoom} className="w-full py-3 rounded-xl bg-sky-600 font-bold text-sm">ルームを作成する</button>
             {roomCode && <div className="bg-slate-950 p-3 rounded-xl text-center"><div className="text-2xl font-black text-amber-400">{roomCode}</div></div>}
@@ -1155,13 +1688,7 @@ function App() {
             <span className="text-xs font-bold text-rose-400">ENEMY</span>
             <div className="flex gap-2.5 text-xs font-black"><span>🛡️ {game[oppKey].shields}</span><span>Lv.{game[oppKey].lv}</span><span>⚡ {game[oppKey].res}/{game[oppKey].maxRes}</span></div>
             <div className="flex items-center gap-1">
-              <button
-                onClick={() => { playSE('click'); setManualTab('BATTLE'); setShowManual(true); }}
-                className="text-[10px] bg-slate-800 border border-sky-400/50 text-sky-200 px-1.5 py-1 rounded font-bold"
-                aria-label="説明書を開く"
-              >
-                📖
-              </button>
+              <button onClick={() => { playSE('click'); setManualTab('BATTLE'); setShowManual(true); }} className="text-[10px] bg-slate-800 border border-sky-400/50 text-sky-200 px-1.5 py-1 rounded font-bold" aria-label="説明書を開く">📖</button>
               <button onClick={toggleBgm} className="text-[10px] bg-slate-800 px-1.5 py-1 rounded">{bgmOn ? '🎵' : '🔇'}</button>
             </div>
           </div>
@@ -1197,23 +1724,14 @@ function App() {
                 </svg>
               )}
 
-              <div
-                onClick={() => (selectedAttacker !== null && game[oppKey].base) ? attackTarget('BASE') : game[oppKey].base && setInspectCard(game[oppKey].base)}
-                className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[oppKey].base ? 'bg-rose-950/70 border-rose-400 cursor-pointer' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}
-              >
+              <div onClick={() => (selectedAttacker !== null && game[oppKey].base) ? attackTarget('BASE') : game[oppKey].base && setInspectCard(game[oppKey].base)} className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[oppKey].base ? 'bg-rose-950/70 border-rose-400 cursor-pointer' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}>
                 <span className="font-bold">🏰 ENEMY BASE</span>
                 {game[oppKey].base ? <span className="font-black text-rose-200">{game[oppKey].base.name} (HP {game[oppKey].base.curHp})</span> : <span>なし</span>}
               </div>
 
               <div className="grid grid-cols-3 gap-1.5 min-h-[100px]">
                 {game[oppKey].field.map((u, idx) => (
-                  <BattlefieldCard
-                    key={u.uid} unit={u} isMine={false} canAttackNow={false} isSelected={false}
-                    isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)}
-                    isLrSpawn={lrSpawnUid === u.uid} isTargetable={selectedAttacker !== null}
-                    onClick={() => selectedAttacker !== null && attackTarget(idx)}
-                    onInspect={(card) => { playSE('click'); setInspectCard(card); }}
-                  />
+                  <BattlefieldCard key={u.uid} unit={u} isMine={false} canAttackNow={false} isSelected={false} isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)} isLrSpawn={lrSpawnUid === u.uid} isTargetable={selectedAttacker !== null} onClick={() => selectedAttacker !== null && attackTarget(idx)} onInspect={(card) => { playSE('click'); setInspectCard(card); }} />
                 ))}
               </div>
 
@@ -1226,21 +1744,12 @@ function App() {
                 {game[myKey].field.map((u, idx) => {
                   const ready = isMyTurn && canUnitAttack(u);
                   return (
-                    <BattlefieldCard
-                      key={u.uid} unit={u} isMine={true} canAttackNow={ready} isSelected={selectedAttacker === idx}
-                      isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)}
-                      isLrSpawn={lrSpawnUid === u.uid} isTargetable={false}
-                      onClick={() => setSelectedAttacker(selectedAttacker === idx ? null : idx)}
-                      onInspect={(card) => { playSE('click'); setInspectCard(card); }}
-                    />
+                    <BattlefieldCard key={u.uid} unit={u} isMine={true} canAttackNow={ready} isSelected={selectedAttacker === idx} isHit={hitUids.includes(u.uid)} isExploding={explodingUids.includes(u.uid)} isShielded={shieldedUids.includes(u.uid)} isLrSpawn={lrSpawnUid === u.uid} isTargetable={false} onClick={() => setSelectedAttacker(selectedAttacker === idx ? null : idx)} onInspect={(card) => { playSE('click'); setInspectCard(card); }} />
                   );
                 })}
               </div>
 
-              <div
-                onClick={() => game[myKey].base && setInspectCard(game[myKey].base)}
-                className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[myKey].base ? 'bg-sky-950/70 border-sky-400 cursor-pointer' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}
-              >
+              <div onClick={() => game[myKey].base && setInspectCard(game[myKey].base)} className={`px-2.5 py-1.5 rounded-lg border text-[10px] flex items-center justify-between ${game[myKey].base ? 'bg-sky-950/70 border-sky-400 cursor-pointer' : 'bg-slate-950/40 border-slate-800/70 text-slate-500'}`}>
                 <span className="font-bold">🏰 MY BASE</span>
                 {game[myKey].base ? <span className="font-black text-sky-200">{game[myKey].base.name} (HP {game[myKey].base.curHp})</span> : <span>なし</span>}
               </div>
@@ -1260,15 +1769,7 @@ function App() {
           <div className="flex gap-2 overflow-x-auto pb-2">
             {game[myKey].hand.map((c, idx) => {
               const canPlay = isMyTurn && c.lv <= game[myKey].lv && c.cost <= game[myKey].res;
-              return (
-                <BattleHandCard
-                  key={c.uid}
-                  card={c}
-                  canPlay={canPlay}
-                  onPlay={() => playCard(idx)}
-                  onInspect={(card) => { playSE('click'); setInspectCard(card); }}
-                />
-              );
+              return <BattleHandCard key={c.uid} card={c} canPlay={canPlay} onPlay={() => playCard(idx)} onInspect={(card) => { playSE('click'); setInspectCard(card); }} />;
             })}
           </div>
         </div>
@@ -1308,12 +1809,27 @@ function App() {
         </div>
       )}
 
-      {incomingInvite && screen !== 'BATTLE' && (
+      {incomingFriendReq && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+          <div className="bg-slate-900 border-2 border-sky-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center">
+            <div className="text-xs font-black text-sky-400">🤝 フレンド申請</div>
+            <div className="text-base font-black">{incomingFriendReq.fromName} さんからフレンド申請が届きました！</div>
+            <div className="text-[11px] text-slate-400">ID: {incomingFriendReq.fromId}</div>
+            <div className="flex gap-2">
+              <button onClick={declineFriendRequest} className="flex-1 py-2.5 bg-slate-800 rounded-xl text-xs font-bold">断る</button>
+              <button onClick={acceptFriendRequest} className="flex-1 py-2.5 bg-sky-500 text-slate-950 rounded-xl text-xs font-black">承認（相互）</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {incomingInvite && screen !== 'BATTLE' && screen !== 'DECK_SELECT' && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
           <div className="bg-slate-900 border-2 border-emerald-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center">
             <div className="text-xs font-black text-emerald-400">📩 対戦申込</div>
             <div className="text-base font-black">{incomingInvite.fromName} さんから対戦申込！</div>
-            <div className="flex gap-2"><button onClick={declineInvite} className="flex-1 py-2.5 bg-slate-800 rounded-xl text-xs font-bold">辞退</button><button onClick={acceptInvite} className="flex-1 py-2.5 bg-emerald-500 text-slate-950 rounded-xl text-xs font-black">⚔️ 参加</button></div>
+            <div className="text-[11px] text-slate-400">受けるとデッキ選択画面へ進みます</div>
+            <div className="flex gap-2"><button onClick={declineInvite} className="flex-1 py-2.5 bg-slate-800 rounded-xl text-xs font-bold">辞退</button><button onClick={acceptInvite} className="flex-1 py-2.5 bg-emerald-500 text-slate-950 rounded-xl text-xs font-black">⚔️ 受けて選択へ</button></div>
           </div>
         </div>
       )}
@@ -1348,12 +1864,10 @@ function App() {
               <div className="font-black text-sm text-sky-300">📖 GCG SIMULATOR 説明書</div>
               <button onClick={() => setShowManual(false)} className="text-xs bg-slate-800 px-2.5 py-1 rounded-lg font-bold">閉じる</button>
             </div>
-
             <div className="grid grid-cols-2 gap-1.5 p-2.5 bg-slate-950/60 border-b border-slate-800 text-[11px] font-black">
               <button onClick={() => setManualTab('BASIC')} className={`py-1.5 rounded-lg ${manualTab === 'BASIC' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>基本・構築</button>
               <button onClick={() => setManualTab('BATTLE')} className={`py-1.5 rounded-lg ${manualTab === 'BATTLE' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>進化・捕獲・操作</button>
             </div>
-
             <div className="p-4 overflow-y-auto space-y-3 text-xs leading-relaxed text-slate-200">
               {manualTab === 'BASIC' && (
                 <>
@@ -1370,7 +1884,6 @@ function App() {
                   </div>
                 </>
               )}
-
               {manualTab === 'BATTLE' && (
                 <>
                   <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
