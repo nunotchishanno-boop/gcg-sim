@@ -37,7 +37,7 @@ const makeCode6 = () => {
   return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 };
 
-// --- カスタムアニメーションCSS ---
+// --- カスタムアニメーションCSS（タップ横向き回転を追加） ---
 const CUSTOM_CSS = `
 @keyframes cardShake {
   0%, 100% { transform: translate(0, 0); }
@@ -69,6 +69,8 @@ const CUSTOM_CSS = `
 .glow-gold { border-color: #fbbf24 !important; box-shadow: 0 0 18px rgba(251, 191, 36, 0.85); }
 .glow-rainbow { animation: rainbowBorder 2s linear infinite; }
 .anim-lr-spawn { animation: lrSpawn 0.7s ease-out, rainbowBorder 1.5s linear infinite; }
+.card-tapped { transform: rotate(90deg) scale(0.82); opacity: 0.65; transition: transform 0.25s ease, opacity 0.25s ease; }
+.card-untapped { transform: rotate(0deg) scale(1); transition: transform 0.25s ease, opacity 0.25s ease; }
 .flip-wrap { perspective: 900px; }
 .flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
 .flip-inner.flipped { transform: rotateY(180deg); }
@@ -76,7 +78,7 @@ const CUSTOM_CSS = `
 .flip-back { transform: rotateY(180deg); }
 `;
 
-// --- サウンドエンジン (SE + ループBGM + 日本語ボイス) ---
+// --- サウンドエンジン ---
 let audioCtx = null;
 let bgmTimer = null;
 let bgmStep = 0;
@@ -136,47 +138,30 @@ const playSE = (type) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
-
     if (type === 'beam') {
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(1250, now);
-      osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1250, now); osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       osc.start(now); osc.stop(now + 0.25);
     } else if (type === 'boom') {
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.exponentialRampToValueAtTime(35, now + 0.3);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.type = 'square'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(35, now + 0.3);
+      gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
       osc.start(now); osc.stop(now + 0.33);
     } else if (type === 'rare') {
       osc.type = 'triangle';
       [523, 659, 784, 1046, 1318].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.07));
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
       osc.start(now); osc.stop(now + 0.54);
     } else if (type === 'flip') {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
-      gain.gain.setValueAtTime(0.11, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+      gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.start(now); osc.stop(now + 0.11);
     } else if (type === 'block') {
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(600, now + 0.13);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(280, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.13);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc.start(now); osc.stop(now + 0.16);
     } else {
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(480, now);
-      osc.frequency.exponentialRampToValueAtTime(860, now + 0.09);
-      gain.gain.setValueAtTime(0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.type = 'sine'; osc.frequency.setValueAtTime(480, now); osc.frequency.exponentialRampToValueAtTime(860, now + 0.09);
+      gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
       osc.start(now); osc.stop(now + 0.12);
     }
   } catch {}
@@ -188,13 +173,11 @@ const speak = (text, enabled = true) => {
     if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ja-JP';
-    u.rate = 1.15;
+    u.lang = 'ja-JP'; u.rate = 1.15;
     window.speechSynthesis.speak(u);
   } catch {}
 };
 
-// --- 初期盤面生成 ---
 const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
 const makePlayer = (deckIds) => {
   const deck = shuffle(deckIds).map((id, idx) => ({
@@ -211,7 +194,6 @@ const rarityGlowClass = (r) => {
   return 'border border-slate-700';
 };
 
-// プレイヤーIDを初期生成してセーブデータに付与
 const initSaveWithProfile = () => {
   const base = loadSaveData();
   let changed = false;
@@ -230,7 +212,6 @@ function App() {
   const [bgmOn, setBgmOn] = useState(true);
   const [voiceOn, setVoiceOn] = useState(true);
 
-  // オーナーモード & ギフトコード
   const [isOwner, setIsOwner] = useState(() => localStorage.getItem(OWNER_KEY) === '1');
   const [logoTaps, setLogoTaps] = useState(0);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -238,28 +219,23 @@ function App() {
   const [giftInput, setGiftInput] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
 
-  // フレンド & リアルタイム招待
   const [friendIdInput, setFriendIdInput] = useState('');
   const [friendNameInput, setFriendNameInput] = useState('');
   const [incomingInvite, setIncomingInvite] = useState(null);
 
-  // パック開封
   const [packCards, setPackCards] = useState([]);
   const [flippedIdx, setFlippedIdx] = useState({});
 
-  // デッキビルダー
   const [editName, setEditName] = useState('マイオリジナルデッキ');
   const [editCards, setEditCards] = useState({});
   const [colorFilter, setColorFilter] = useState('ALL');
 
-  // オンライン
   const [fb, setFb] = useState({ db: null, uid: null, status: '未接続' });
   const [roomCode, setRoomCode] = useState('');
   const [joinInput, setJoinInput] = useState('');
   const [onlineRole, setOnlineRole] = useState(null);
   const [lobbyMsg, setLobbyMsg] = useState('');
 
-  // バトル＆演出
   const [game, setGame] = useState(null);
   const [selectedAttacker, setSelectedAttacker] = useState(null);
   const [inspectCard, setInspectCard] = useState(null);
@@ -283,65 +259,30 @@ function App() {
     else { startBGM(); setBgmOn(true); }
   };
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 2300);
-  };
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2300); };
+  const announce = (text) => { setSpeechText(text); speak(text, voiceOn); };
+  const triggerUnitHit = (uids) => { setHitUids(uids); setTimeout(() => setHitUids([]), 420); };
+  const triggerZoneHit = (zone) => { setZoneHit(zone); setTimeout(() => setZoneHit(null), 420); };
+  const triggerLrSpawn = (uid) => { setLrSpawnUid(uid); setTimeout(() => setLrSpawnUid(null), 1100); };
+  const updateSave = (next) => { setSave(next); persistSaveData(next); };
 
-  const announce = (text) => {
-    setSpeechText(text);
-    speak(text, voiceOn);
-  };
-
-  const triggerUnitHit = (uids) => {
-    setHitUids(uids);
-    setTimeout(() => setHitUids([]), 420);
-  };
-
-  const triggerZoneHit = (zone) => {
-    setZoneHit(zone);
-    setTimeout(() => setZoneHit(null), 420);
-  };
-
-  const triggerLrSpawn = (uid) => {
-    setLrSpawnUid(uid);
-    setTimeout(() => setLrSpawnUid(null), 1100);
-  };
-
-  const updateSave = (next) => {
-    setSave(next);
-    persistSaveData(next);
-  };
-
-  // --- Firebase 接続 & 自分宛て招待の自動監視 ---
   const ensureFirebase = async () => {
     const res = await initFirebase();
     setFb({ db: res.db, uid: res.uid, status: res.error ? `エラー: ${res.error}` : '接続完了' });
     if (res.db && save.playerId && !inviteUnsubRef.current) {
       const invRef = doc(res.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId);
       inviteUnsubRef.current = onSnapshot(invRef, (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.roomCode) {
-            playSE('rare');
-            setIncomingInvite(data);
-          }
-        } else {
-          setIncomingInvite(null);
-        }
+        if (snap.exists() && snap.data().roomCode) { playSE('rare'); setIncomingInvite(snap.data()); }
+        else setIncomingInvite(null);
       });
     }
     return res;
   };
 
-  // ホーム遷移時にFirebase自動接続を試行（招待を受け取れるようにする）
   useEffect(() => {
-    if (screen === 'HOME' && !fb.db) {
-      ensureFirebase();
-    }
+    if (screen === 'HOME' && !fb.db) ensureFirebase();
   }, [screen]);
 
-  // --- オーナー解放 & ギフトコード ---
   const handleLogoTap = () => {
     setScreen('HOME');
     const next = logoTaps + 1;
@@ -349,27 +290,18 @@ function App() {
       setLogoTaps(0);
       if (isOwner) showToast('すでにオーナーモードONです');
       else { setPinInput(''); setShowPinModal(true); }
-    } else {
-      setLogoTaps(next);
-    }
+    } else setLogoTaps(next);
   };
 
   const submitPin = () => {
     if (pinInput === OWNER_PIN) {
-      localStorage.setItem(OWNER_KEY, '1');
-      setIsOwner(true);
-      setShowPinModal(false);
-      playSE('rare');
-      showToast('👑 オーナーモードを解放しました！');
-    } else {
-      showToast('PINが違います');
-    }
+      localStorage.setItem(OWNER_KEY, '1'); setIsOwner(true); setShowPinModal(false);
+      playSE('rare'); showToast('👑 オーナーモードを解放しました！');
+    } else showToast('PINが違います');
   };
 
   const disableOwner = () => {
-    localStorage.removeItem(OWNER_KEY);
-    setIsOwner(false);
-    setIssuedCode('');
+    localStorage.removeItem(OWNER_KEY); setIsOwner(false); setIssuedCode('');
     showToast('通常モードに切り替えました');
   };
 
@@ -379,12 +311,9 @@ function App() {
     const used = save.usedCodes || [];
     if (used.includes(parsed.code)) return showToast('このコードはすでに使用済みです');
     updateSave({ ...save, gp: save.gp + parsed.amount, usedCodes: [...used, parsed.code] });
-    setGiftInput('');
-    playSE('rare');
-    showToast(`🎁 +${parsed.amount} GP を受け取りました！`);
+    setGiftInput(''); playSE('rare'); showToast(`🎁 +${parsed.amount} GP を受け取りました！`);
   };
 
-  // --- フレンド登録・削除・招待 ---
   const addFriend = () => {
     const fid = friendIdInput.trim().toUpperCase();
     const fname = friendNameInput.trim() || `フレンド(${fid})`;
@@ -392,10 +321,7 @@ function App() {
     if (fid === save.playerId) return showToast('自分のIDは登録できません');
     if (save.friends.some((f) => f.id === fid)) return showToast('すでに登録済みです');
     updateSave({ ...save, friends: [...save.friends, { id: fid, name: fname }] });
-    setFriendIdInput('');
-    setFriendNameInput('');
-    playSE('click');
-    showToast(`${fname} をフレンド登録しました！`);
+    setFriendIdInput(''); setFriendNameInput(''); playSE('click'); showToast(`${fname} をフレンド登録しました！`);
   };
 
   const removeFriend = (fid) => {
@@ -412,47 +338,32 @@ function App() {
       P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: `${friend.name} の参加を待っています...`,
     });
     await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'invites', friend.id), {
-      fromId: save.playerId,
-      fromName: save.playerName || 'パイロット',
-      roomCode: code,
-      createdAt: Date.now(),
+      fromId: save.playerId, fromName: save.playerName || 'パイロット', roomCode: code, createdAt: Date.now(),
     });
-    setRoomCode(code);
-    setOnlineRole('P1');
+    setRoomCode(code); setOnlineRole('P1');
     setLobbyMsg(`${friend.name} に招待を送りました！（ルーム: ${code}）`);
-    playSE('rare');
-    subscribeRoom(db, code);
+    playSE('rare'); subscribeRoom(db, code);
   };
 
   const acceptInvite = async () => {
     if (!incomingInvite) return;
     const targetCode = incomingInvite.roomCode;
-    if (fb.db && save.playerId) {
-      await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
-    }
-    setIncomingInvite(null);
-    await joinRoomByCode(targetCode);
+    if (fb.db && save.playerId) await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
+    setIncomingInvite(null); await joinRoomByCode(targetCode);
   };
 
   const declineInvite = async () => {
-    if (fb.db && save.playerId) {
-      await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
-    }
-    setIncomingInvite(null);
-    showToast('招待を辞退しました');
+    if (fb.db && save.playerId) await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
+    setIncomingInvite(null); showToast('招待を辞退しました');
   };
 
   const allDecks = [...STARTER_DECKS, ...save.customDecks];
   const getDeckCards = (id) => (allDecks.find((d) => d.id === id) || STARTER_DECKS[0]).cards;
 
-  // --- CPU戦開始 ---
   const startCpuBattle = () => {
     if (bgmOn) startBGM();
-    playSE('rare');
-    announce('ミッション開始！全機、出撃準備！');
-    setOnlineRole(null);
-    setPendingBlock(null);
-    setSelectedAttacker(null);
+    playSE('rare'); announce('ミッション開始！全機、出撃準備！');
+    setOnlineRole(null); setPendingBlock(null); setSelectedAttacker(null);
     setGame({
       turn: 1, active: 'P1', winner: null,
       P1: makePlayer(getDeckCards(myDeckId)),
@@ -462,7 +373,6 @@ function App() {
     setScreen('BATTLE');
   };
 
-  // --- オンラインルーム作成＆参加 ---
   const createRoom = async () => {
     const { db, uid, error } = await ensureFirebase();
     if (!db) return setLobbyMsg(error || 'Firebase未設定です');
@@ -471,8 +381,7 @@ function App() {
       status: 'WAITING', hostUid: uid, turn: 1, active: 'P1', winner: null,
       P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: '対戦相手の参加を待っています...',
     });
-    setRoomCode(code);
-    setOnlineRole('P1');
+    setRoomCode(code); setOnlineRole('P1');
     setLobbyMsg(`ルーム ${code} を作成しました！`);
     subscribeRoom(db, code);
   };
@@ -488,9 +397,7 @@ function App() {
     await updateDoc(ref, {
       status: 'PLAYING', guestUid: uid, P2: makePlayer(getDeckCards(myDeckId)), log: 'オンライン対戦開始！P1のターンです。',
     });
-    setRoomCode(code);
-    setOnlineRole('P2');
-    subscribeRoom(db, code);
+    setRoomCode(code); setOnlineRole('P2'); subscribeRoom(db, code);
   };
 
   const subscribeRoom = (db, code) => {
@@ -498,10 +405,7 @@ function App() {
     unsubRef.current = onSnapshot(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), (snap) => {
       if (!snap.exists()) return;
       const data = snap.data();
-      if (data.status === 'PLAYING') {
-        setGame(data);
-        setScreen('BATTLE');
-      }
+      if (data.status === 'PLAYING') { setGame(data); setScreen('BATTLE'); }
     });
   };
 
@@ -520,10 +424,12 @@ function App() {
     }
   };
 
-  // --- バトル操作 ---
+  // --- バトル操作（召喚酔い・リンク即行動・タップ/アンタップ） ---
   const myKey = onlineRole || 'P1';
   const oppKey = myKey === 'P1' ? 'P2' : 'P1';
   const isMyTurn = game && game.active === myKey && !game.winner && !pendingBlock;
+
+  const canUnitAttack = (u) => u && !u.rested && !u.summonedThisTurn;
 
   const playCard = (cardIdx) => {
     if (!isMyTurn) return;
@@ -537,48 +443,59 @@ function App() {
     me.hand.splice(cardIdx, 1);
 
     if (card.type === 'UNIT') {
-      const deployed = { ...card, curHp: card.hp, curAp: card.ap, rested: false };
+      // 出したターンは原則攻撃不可 (summonedThisTurn: true)
+      const deployed = { ...card, curHp: card.hp, curAp: card.ap, rested: false, summonedThisTurn: true, linked: false };
       me.field.push(deployed);
       if (card.rarity === 'LR') {
-        playSE('rare');
-        triggerLrSpawn(deployed.uid);
+        playSE('rare'); triggerLrSpawn(deployed.uid);
         announce(`レジェンド降臨！${card.name}、出る！`);
       } else {
         playSE('click');
-        announce(`${card.name}、出撃！`);
+        announce(`${card.name}、出撃！配備ターンは待機状態だ！`);
       }
       const damagedOpp = [];
-      if (card.effect === 'aoe1') { opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); }); }
+      if (card.effect === 'aoe1') opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); });
       if (card.effect === 'aoe2') { playSE('boom'); opp.field.forEach((u) => { u.curHp -= 2; damagedOpp.push(u.uid); }); }
       if (card.effect === 'ping1' && opp.field[0]) { opp.field[0].curHp -= 1; damagedOpp.push(opp.field[0].uid); }
       if (card.effect === 'heal1') { me.shields = Math.min(6, me.shields + 1); showToast('シールド +1 回復！'); }
       if (damagedOpp.length) triggerUnitHit(damagedOpp);
       opp.field = opp.field.filter((u) => u.curHp > 0);
-    } else if (card.type === 'PILOT' && me.field.length > 0) {
-      const target = me.field[me.field.length - 1];
+      g.log = `${card.name} を配備（このターンは攻撃不可・パイロットリンクで即行動可）`;
+    } else if (card.type === 'PILOT') {
+      if (me.field.length === 0) {
+        me.res += card.cost;
+        me.hand.splice(cardIdx, 0, card);
+        return showToast('リンク先の機体が場にいません！');
+      }
+      // まだ待機中（出したばかり）の機体を優先してリンク
+      let target = [...me.field].reverse().find((u) => u.summonedThisTurn || u.rested) || me.field[me.field.length - 1];
       target.curAp += card.ap;
       target.curHp += card.hp;
+      target.linked = true;
+      // パイロットリンク時のみ即行動可能（アンタップ＆召喚酔い解除）
+      target.summonedThisTurn = false;
+      target.rested = false;
       playSE('rare');
-      announce(`リンク成立！${card.name}、${target.name}に搭乗！`);
+      announce(`リンク成立！${card.name}、${target.name}に搭乗！即行動可能！`);
+      g.log = `${card.name} が ${target.name} にリンク！即アタック可能になった！`;
     } else if (card.type === 'CMD') {
       playSE('beam');
       announce(`コマンド発動！${card.name}！`);
       const damagedOpp = [];
       if (card.effect === 'dmg3' && opp.field[0]) { opp.field[0].curHp -= 3; damagedOpp.push(opp.field[0].uid); }
-      if (card.effect === 'aoe1') { opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); }); }
+      if (card.effect === 'aoe1') opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); });
       if (card.effect === 'heal1') { me.shields = Math.min(6, me.shields + 1); showToast('シールド +1 回復！'); }
-      if (card.effect === 'draw2') {
-        for (let i = 0; i < 2; i++) if (me.deck.length) me.hand.push(me.deck.shift());
-      }
+      if (card.effect === 'draw2') { for (let i = 0; i < 2; i++) if (me.deck.length) me.hand.push(me.deck.shift()); }
       if (card.effect === 'buffAll2') me.field.forEach((u) => (u.curAp += 2));
       if (damagedOpp.length) triggerUnitHit(damagedOpp);
       opp.field = opp.field.filter((u) => u.curHp > 0);
+      g.log = `${card.name} を発動しました。`;
     } else if (card.type === 'BASE') {
       playSE('click');
       if (me.deck.length) me.hand.push(me.deck.shift());
       announce(`${card.name}、配備完了！`);
+      g.log = `${card.name} を配備し1枚ドローしました。`;
     }
-    g.log = `${card.name} をプレイしました。`;
     syncGame(g);
   };
 
@@ -588,35 +505,29 @@ function App() {
     const me = g[myKey];
     const opp = g[oppKey];
     const atk = me.field[selectedAttacker];
-    if (!atk || atk.rested) return;
+    if (!canUnitAttack(atk)) return;
 
+    // 攻撃時にタップ（横向き）
     atk.rested = true;
     playSE('beam');
     if (atk.effect === 'atkBuff2') atk.curAp += 2;
 
     if (targetIdx === 'SHIELD') {
       opp.shields -= 1;
-      playSE('boom');
-      triggerZoneHit('TOP');
+      playSE('boom'); triggerZoneHit('TOP');
       announce(`${atk.name}のダイレクトアタック！相手シールドを破壊！`);
-      g.log = `${atk.name} のダイレクトアタック！残り相手シールド ${Math.max(0, opp.shields)}`;
-      if (opp.shields <= 0) {
-        g.winner = myKey;
-        announce('作戦成功！我々の勝利だ！');
-      }
+      g.log = `${atk.name} のダイレクトアタック！（タップ）残り相手シールド ${Math.max(0, opp.shields)}`;
+      if (opp.shields <= 0) { g.winner = myKey; announce('作戦成功！我々の勝利だ！'); }
     } else {
       const def = opp.field[targetIdx];
       def.curHp -= atk.curAp;
       const firstStrikeKill = atk.kw?.includes('先制') && def.curHp <= 0;
       const hitList = [def.uid];
-      if (!firstStrikeKill) {
-        atk.curHp -= def.curAp;
-        hitList.push(atk.uid);
-      }
+      if (!firstStrikeKill) { atk.curHp -= def.curAp; hitList.push(atk.uid); }
       if (def.curHp <= 0 || atk.curHp <= 0) playSE('boom');
       triggerUnitHit(hitList);
       announce(firstStrikeKill ? `${atk.name}の先制攻撃で撃破！` : `${atk.name}、${def.name}へ攻撃！`);
-      g.log = `${atk.name} が ${def.name} に攻撃！${firstStrikeKill ? '（先制撃破！）' : ''}`;
+      g.log = `${atk.name}（タップ）が ${def.name} に攻撃！${firstStrikeKill ? '（先制撃破！）' : ''}`;
       me.field = me.field.filter((u) => u.curHp > 0);
       opp.field = opp.field.filter((u) => u.curHp > 0);
     }
@@ -624,6 +535,7 @@ function App() {
     syncGame(g);
   };
 
+  // 次のターン開始時に全ユニットをアンタップ＆召喚酔い解除
   const endTurn = () => {
     if (!isMyTurn) return;
     const g = structuredClone(game);
@@ -633,13 +545,16 @@ function App() {
     nextP.maxRes = Math.min(10, nextP.maxRes + 1);
     nextP.res = nextP.maxRes;
     nextP.lv = Math.min(10, nextP.lv + 1);
-    nextP.field.forEach((u) => (u.rested = false));
+    nextP.field.forEach((u) => {
+      u.rested = false;
+      u.summonedThisTurn = false;
+    });
     if (nextP.deck.length) nextP.hand.push(nextP.deck.shift());
-    g.log = `ターン ${g.turn}：相手のターン`;
+    g.log = `ターン ${g.turn}：相手のターン（アンタップ）`;
+    setSelectedAttacker(null);
     syncGame(g);
   };
 
-  // --- CPUターン＆ブロッカー割り込み ---
   const finishCpuTurn = (g) => {
     if (!g.winner) {
       g.active = 'P1';
@@ -647,9 +562,12 @@ function App() {
       g.P1.maxRes = Math.min(10, g.P1.maxRes + 1);
       g.P1.res = g.P1.maxRes;
       g.P1.lv = Math.min(10, g.P1.lv + 1);
-      g.P1.field.forEach((u) => (u.rested = false));
+      g.P1.field.forEach((u) => {
+        u.rested = false;
+        u.summonedThisTurn = false;
+      });
       if (g.P1.deck.length) g.P1.hand.push(g.P1.deck.shift());
-      g.log = 'あなたのターンです！';
+      g.log = 'あなたのターン開始！全機アンタップ！';
     }
     setGame(g);
   };
@@ -661,25 +579,20 @@ function App() {
     if (atk) {
       if (blockerIdx !== null && g.P1.field[blockerIdx]) {
         const blk = g.P1.field[blockerIdx];
-        blk.rested = true;
+        blk.rested = true; // ブロック時もタップ
         blk.curHp -= atk.curAp;
         atk.curHp -= blk.curAp;
-        playSE('block');
-        triggerUnitHit([blk.uid, atk.uid]);
+        playSE('block'); triggerUnitHit([blk.uid, atk.uid]);
         announce(`${blk.name}で攻撃をブロック！`);
-        g.log = `${blk.name} が ${atk.name} の攻撃をブロック！`;
+        g.log = `${blk.name}（タップ）が ${atk.name} の攻撃をブロック！`;
         g.P1.field = g.P1.field.filter((u) => u.curHp > 0);
         g.P2.field = g.P2.field.filter((u) => u.curHp > 0);
       } else {
         g.P1.shields -= 1;
-        playSE('boom');
-        triggerZoneHit('BOTTOM');
+        playSE('boom'); triggerZoneHit('BOTTOM');
         announce('シールドに被弾！');
         g.log = `${atk.name} の攻撃を受けた！残りシールド ${Math.max(0, g.P1.shields)}`;
-        if (g.P1.shields <= 0) {
-          g.winner = 'P2';
-          announce('シールド喪失…撤退する！');
-        }
+        if (g.P1.shields <= 0) { g.winner = 'P2'; announce('シールド喪失…撤退する！'); }
       }
     }
     setPendingBlock(null);
@@ -696,15 +609,15 @@ function App() {
       if (playableIdx !== -1) {
         const c = cpu.hand.splice(playableIdx, 1)[0];
         cpu.res -= c.cost;
-        const deployed = { ...c, curHp: c.hp, curAp: c.ap, rested: false };
+        const deployed = { ...c, curHp: c.hp, curAp: c.ap, rested: false, summonedThisTurn: true, linked: false };
         cpu.field.push(deployed);
         if (c.rarity === 'LR') {
-          playSE('rare');
-          triggerLrSpawn(deployed.uid);
+          playSE('rare'); triggerLrSpawn(deployed.uid);
           announce(`敵のレジェンド機体、${c.name}が出現！`);
         }
       }
-      const attacker = cpu.field.find((u) => !u.rested);
+      // CPUも出したターンは原則攻撃不可
+      const attacker = cpu.field.find((u) => !u.rested && !u.summonedThisTurn);
       if (attacker) {
         attacker.rested = true;
         const blockers = pl.field.map((u, i) => ({ u, i })).filter(({ u }) => !u.rested && u.kw?.includes('ブロッカー'));
@@ -713,32 +626,24 @@ function App() {
           setPendingBlock({ state: g, attackerUid: attacker.uid, attackerName: attacker.name, attackerAp: attacker.curAp, blockers });
           return;
         }
-        playSE('boom');
-        pl.shields -= 1;
-        triggerZoneHit('BOTTOM');
+        playSE('boom'); pl.shields -= 1; triggerZoneHit('BOTTOM');
         announce(`敵の${attacker.name}から攻撃！シールドにダメージ！`);
-        if (pl.shields <= 0) {
-          g.winner = 'P2';
-          announce('シールド喪失…敗北した…');
-        }
+        if (pl.shields <= 0) { g.winner = 'P2'; announce('シールド喪失…敗北した…'); }
       }
       finishCpuTurn(g);
     }, 900);
     return () => clearTimeout(timer);
   }, [game, screen, onlineRole, pendingBlock]);
 
-  // --- パック開封 ---
   const openPack = (pack, times = 1) => {
     const totalCost = pack.cost * times;
     if (save.gp < totalCost) return showToast(`GPが足りません！(必要: ${totalCost} GP)`);
     let drawn = [];
-    for (let i = 0; i < times; i++) drawn = drawn.concat(rollPack(pack.id));
+    for (let i = 0; i < times; i++) drawn = drawn.concat(rollPack());
     const nextInv = { ...save.inventory };
     drawn.forEach((c) => { nextInv[c.id] = (nextInv[c.id] || 0) + 1; });
     updateSave({ ...save, gp: save.gp - totalCost, inventory: nextInv });
-    setPackCards(drawn);
-    setFlippedIdx({});
-    playSE('click');
+    setPackCards(drawn); setFlippedIdx({}); playSE('click');
   };
 
   const flipCard = (idx, rarity) => {
@@ -758,7 +663,6 @@ function App() {
     });
   };
 
-  // --- 自作デッキ保存＆削除 ---
   const totalEditCount = Object.values(editCards).reduce((a, b) => a + b, 0);
   const saveCustomDeck = () => {
     if (totalEditCount !== 50) return showToast(`現在 ${totalEditCount} 枚です。ちょうど50枚にしてください`);
@@ -766,9 +670,7 @@ function App() {
     Object.entries(editCards).forEach(([id, n]) => { for (let i = 0; i < n; i++) flat.push(id); });
     const newDeck = { id: `custom_${Date.now()}`, name: editName || 'オリジナルデッキ', cards: flat };
     updateSave({ ...save, customDecks: [...save.customDecks, newDeck] });
-    setMyDeckId(newDeck.id);
-    showToast('オリジナルデッキを保存しました！');
-    setScreen('HOME');
+    setMyDeckId(newDeck.id); showToast('オリジナルデッキを保存しました！'); setScreen('HOME');
   };
 
   const deleteCustomDeck = (id) => {
@@ -778,7 +680,6 @@ function App() {
     showToast('デッキを削除しました');
   };
 
-  // ================= 画面レンダリング =================
   if (screen === 'OP') {
     return (
       <div onClick={() => { if (bgmOn) startBGM(); playSE('rare'); setScreen('HOME'); }} className="h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-blue-950 to-slate-950 p-6 text-center cursor-pointer">
@@ -798,16 +699,10 @@ function App() {
     <div className="min-h-full bg-slate-950 text-white pb-10 relative overflow-x-hidden">
       <style>{CUSTOM_CSS}</style>
 
-      {zoneHit === 'TOP' && (
-        <div className="fixed top-0 inset-x-0 h-1/2 bg-gradient-to-b from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />
-      )}
-      {zoneHit === 'BOTTOM' && (
-        <div className="fixed bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />
-      )}
-
+      {zoneHit === 'TOP' && <div className="fixed top-0 inset-x-0 h-1/2 bg-gradient-to-b from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />}
+      {zoneHit === 'BOTTOM' && <div className="fixed bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />}
       {toast && <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-full shadow-lg text-xs whitespace-nowrap">{toast}</div>}
 
-      {/* ヘッダー */}
       {screen !== 'BATTLE' && (
         <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
           <button onClick={handleLogoTap} className="font-black text-sky-400 tracking-wider select-none">
@@ -817,14 +712,11 @@ function App() {
             <button onClick={toggleBgm} className={`text-[10px] px-2 py-1 rounded font-bold ${bgmOn ? 'bg-sky-600' : 'bg-slate-800 text-slate-400'}`}>🎵 {bgmOn ? 'ON' : 'OFF'}</button>
             <button onClick={() => setVoiceOn(!voiceOn)} className={`text-[10px] px-2 py-1 rounded font-bold ${voiceOn ? 'bg-emerald-600' : 'bg-slate-800 text-slate-400'}`}>🗣️ {voiceOn ? 'ON' : 'OFF'}</button>
             <span className="bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-1 rounded-full text-xs font-bold">💰 {save.gp}</span>
-            {isOwner && (
-              <button onClick={() => updateSave({ ...save, gp: save.gp + 1500 })} className="text-[10px] bg-amber-500 text-slate-950 px-2 py-1 rounded font-black">+1500</button>
-            )}
+            {isOwner && <button onClick={() => updateSave({ ...save, gp: save.gp + 1500 })} className="text-[10px] bg-amber-500 text-slate-950 px-2 py-1 rounded font-black">+1500</button>}
           </div>
         </div>
       )}
 
-      {/* ホーム画面 */}
       {screen === 'HOME' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
@@ -837,16 +729,12 @@ function App() {
               {allDecks.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </div>
-
           <button onClick={startCpuBattle} className="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 font-black text-lg shadow-lg">⚔️ CPU対戦スタート</button>
           <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦 ＆ フレンド招待</button>
-
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">🎁 パック開封</button>
             <button onClick={() => setScreen('DECK')} className="py-4 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow">🃏 デッキ構築</button>
           </div>
-
-          {/* ギフトコード受け取り */}
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
             <div className="text-xs font-bold text-slate-300">🎁 ギフトコード入力（GP受取）</div>
             <div className="flex gap-2">
@@ -854,8 +742,6 @@ function App() {
               <button onClick={redeemGiftCode} className="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-black text-xs">受取</button>
             </div>
           </div>
-
-          {/* オーナー専用パネル */}
           {isOwner && (
             <div className="bg-slate-900 p-4 rounded-xl border-2 border-amber-500/60 space-y-3">
               <div className="flex items-center justify-between">
@@ -864,9 +750,7 @@ function App() {
               </div>
               <div className="grid grid-cols-4 gap-1.5">
                 {[500, 1500, 3000, 5000].map((amt) => (
-                  <button key={amt} onClick={() => { setIssuedCode(generateGiftCode(amt)); playSE('click'); }} className="py-2 bg-slate-800 hover:bg-amber-500 hover:text-slate-950 rounded-lg text-xs font-bold">
-                    +{amt}
-                  </button>
+                  <button key={amt} onClick={() => { setIssuedCode(generateGiftCode(amt)); playSE('click'); }} className="py-2 bg-slate-800 hover:bg-amber-500 hover:text-slate-950 rounded-lg text-xs font-bold">+{amt}</button>
                 ))}
               </div>
               {issuedCode && (
@@ -877,7 +761,6 @@ function App() {
               )}
             </div>
           )}
-
           {save.customDecks.length > 0 && (
             <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
               <div className="text-xs font-bold text-slate-400">作成済みオリジナルデッキ</div>
@@ -892,10 +775,9 @@ function App() {
         </div>
       )}
 
-      {/* パック開封画面 */}
       {screen === 'PACK' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
-          <h2 className="font-black text-lg">🎁 仮想ブースターパック</h2>
+          <h2 className="font-black text-lg">🎁 統合ブースターパック</h2>
           <div className="space-y-3">
             {PACKS.map((p) => (
               <div key={p.id} className={`p-4 rounded-xl bg-gradient-to-r ${p.color} space-y-2 shadow-lg`}>
@@ -908,7 +790,6 @@ function App() {
               </div>
             ))}
           </div>
-
           {packCards.length > 0 && (
             <div className="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-3">
               <div className="flex items-center justify-between">
@@ -918,19 +799,18 @@ function App() {
               <div className="grid grid-cols-3 gap-2">
                 {packCards.map((c, i) => {
                   const isFlipped = !!flippedIdx[i];
+                  const labelRarity = c.rarity === 'C' ? 'N' : c.rarity;
                   return (
                     <div key={i} onClick={() => flipCard(i, c.rarity)} className="flip-wrap h-36 cursor-pointer">
                       <div className={`flip-inner ${isFlipped ? 'flipped' : ''}`}>
                         <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2 shadow">
-                          <svg viewBox="0 0 100 60" className="w-12 opacity-90">
-                            <path d="M50 38 L10 12 L28 34 L50 48 L72 34 L90 12 Z" fill="#f59e0b" />
-                          </svg>
+                          <svg viewBox="0 0 100 60" className="w-12 opacity-90"><path d="M50 38 L10 12 L28 34 L50 48 L72 34 L90 12 Z" fill="#f59e0b" /></svg>
                           <div className="text-[10px] font-black tracking-widest text-sky-300 mt-1">GCG</div>
                           <div className="text-[8px] text-slate-400 mt-1">TAP</div>
                         </div>
                         <div className={`flip-face flip-back rounded-xl bg-slate-900 p-1.5 flex flex-col justify-between ${rarityGlowClass(c.rarity)}`}>
                           <div className="flex justify-between items-center">
-                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${c.rarity === 'LR' ? 'bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-white' : c.rarity === 'SR' ? 'bg-amber-400 text-slate-950' : c.rarity === 'R' ? 'bg-slate-200 text-slate-950' : 'bg-slate-700'}`}>{c.rarity}</span>
+                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${c.rarity === 'LR' ? 'bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-white' : c.rarity === 'SR' ? 'bg-amber-400 text-slate-950' : c.rarity === 'R' ? 'bg-slate-200 text-slate-950' : 'bg-slate-700'}`}>{labelRarity}</span>
                             <span className="text-[9px] text-slate-400">所持:{save.inventory[c.id] || 0}</span>
                           </div>
                           <div className="h-12 my-1"><CardArt id={c.id} art={c.art} color={c.color} /></div>
@@ -946,7 +826,6 @@ function App() {
         </div>
       )}
 
-      {/* デッキ構築画面 */}
       {screen === 'DECK' && (
         <div className="p-4 max-w-md mx-auto space-y-3">
           <div className="flex items-center justify-between">
@@ -956,9 +835,7 @@ function App() {
           <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm" placeholder="デッキ名" />
           <div className="flex gap-1.5">
             {['ALL', 'BLUE', 'GREEN', 'WHITE', 'RED'].map((col) => (
-              <button key={col} onClick={() => setColorFilter(col)} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold ${colorFilter === col ? 'bg-sky-500 text-slate-950' : 'bg-slate-900 text-slate-400 border border-slate-800'}`}>
-                {col === 'ALL' ? '全て' : col}
-              </button>
+              <button key={col} onClick={() => setColorFilter(col)} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold ${colorFilter === col ? 'bg-sky-500 text-slate-950' : 'bg-slate-900 text-slate-400 border border-slate-800'}`}>{col === 'ALL' ? '全て' : col}</button>
             ))}
           </div>
           <div className="space-y-2 max-h-[60vh] overflow-y-auto">
@@ -968,7 +845,7 @@ function App() {
               return (
                 <div key={c.id} className="flex items-center justify-between bg-slate-900 p-2.5 rounded-lg border border-slate-800">
                   <div className="flex-1">
-                    <div className="font-bold text-xs">{c.name} <span className="text-amber-400">[{c.rarity}]</span></div>
+                    <div className="font-bold text-xs">{c.name} <span className="text-amber-400">[{c.rarity === 'C' ? 'N' : c.rarity}]</span></div>
                     <div className="text-[10px] text-slate-400">Lv.{c.lv} / C.{c.cost} / 所持:{owned}</div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -983,12 +860,9 @@ function App() {
         </div>
       )}
 
-      {/* オンラインロビー ＆ フレンド招待 */}
       {screen === 'LOBBY' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <div className="text-xs bg-slate-900 p-3 rounded-lg border border-slate-800">通信状態: <span className="text-emerald-400 font-bold">{fb.status}</span></div>
-
-          {/* 自分のプロフィール */}
           <div className="bg-slate-900 p-3.5 rounded-xl border border-sky-500/40 space-y-2">
             <div className="text-xs font-bold text-sky-400">👤 自分のプロフィール（フレンド登録用）</div>
             <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg">
@@ -998,16 +872,8 @@ function App() {
               </div>
               <button onClick={() => { navigator.clipboard?.writeText(save.playerId); showToast('自分のIDをコピーしました！'); }} className="bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-bold">📋 IDコピー</button>
             </div>
-            <input
-              value={save.playerName}
-              onChange={(e) => updateSave({ ...save, playerName: e.target.value })}
-              maxLength={12}
-              placeholder="あなたのプレイヤー名"
-              className="w-full bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold"
-            />
+            <input value={save.playerName} onChange={(e) => updateSave({ ...save, playerName: e.target.value })} maxLength={12} placeholder="あなたのプレイヤー名" className="w-full bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold" />
           </div>
-
-          {/* フレンド登録＆招待リスト */}
           <div className="bg-slate-900 p-3.5 rounded-xl border border-emerald-500/40 space-y-3">
             <div className="text-xs font-bold text-emerald-400">🤝 フレンド登録 ＆ ワンタップ招待</div>
             <div className="flex gap-1.5">
@@ -1015,17 +881,13 @@ function App() {
               <input value={friendNameInput} onChange={(e) => setFriendNameInput(e.target.value)} maxLength={12} placeholder="名前" className="flex-1 bg-slate-950 border border-slate-700 px-2.5 py-2 rounded-lg text-xs" />
               <button onClick={addFriend} className="bg-emerald-600 px-3 rounded-lg text-xs font-bold">登録</button>
             </div>
-
             {save.friends.length === 0 ? (
               <div className="text-[11px] text-slate-500 text-center py-2">まだフレンドが登録されていません</div>
             ) : (
               <div className="space-y-2">
                 {save.friends.map((f) => (
                   <div key={f.id} className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg border border-slate-800">
-                    <div>
-                      <div className="text-xs font-bold">{f.name}</div>
-                      <div className="text-[10px] text-slate-400">ID: {f.id}</div>
-                    </div>
+                    <div><div className="text-xs font-bold">{f.name}</div><div className="text-[10px] text-slate-400">ID: {f.id}</div></div>
                     <div className="flex gap-1.5">
                       <button onClick={() => inviteFriend(f)} className="bg-sky-600 px-3 py-1.5 rounded-lg text-xs font-bold">⚔️ 招待</button>
                       <button onClick={() => removeFriend(f.id)} className="bg-slate-800 text-rose-400 px-2 py-1.5 rounded-lg text-[10px] font-bold">削除</button>
@@ -1035,8 +897,6 @@ function App() {
               </div>
             )}
           </div>
-
-          {/* 従来の6桁ルームコード対戦 */}
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-3">
             <div className="text-xs font-bold text-slate-400">🔑 ルームコードで直接対戦</div>
             <button onClick={createRoom} className="w-full py-3 rounded-xl bg-sky-600 font-bold text-sm">ルームを作成する</button>
@@ -1052,12 +912,10 @@ function App() {
               <button onClick={() => joinRoomByCode(joinInput)} className="bg-emerald-600 px-4 rounded-xl font-bold text-sm">参加</button>
             </div>
           </div>
-
           {lobbyMsg && <div className="text-xs text-amber-300 bg-slate-900 p-3 rounded-lg">{lobbyMsg}</div>}
         </div>
       )}
 
-      {/* バトル画面 */}
       {screen === 'BATTLE' && game && (
         <div className="p-2 max-w-md mx-auto flex flex-col gap-2">
           <div className={`flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40 ${zoneHit === 'TOP' ? 'anim-zone-hit border-red-500' : ''}`}>
@@ -1077,63 +935,70 @@ function App() {
             <button onClick={() => attackTarget('SHIELD')} className="w-full py-2 bg-rose-600 rounded-lg font-black text-xs animate-pulse">🎯 相手シールドへダイレクトアタック！</button>
           )}
 
-          {/* 相手フィールド */}
-          <div className="grid grid-cols-3 gap-1.5 min-h-[96px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
+          {/* 相手フィールド（タップ中は横向き表示） */}
+          <div className="grid grid-cols-3 gap-1.5 min-h-[104px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
             {game[oppKey].field.map((u, idx) => (
               <div
                 key={u.uid}
                 onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)}
-                className={`p-1.5 rounded-lg border bg-slate-900 transition-all ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker !== null ? 'border-rose-400' : 'border-slate-700'}`}
+                className={`p-1.5 rounded-lg border bg-slate-900 ${u.rested ? 'card-tapped border-slate-600' : 'card-untapped'} ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker !== null ? 'border-rose-400' : 'border-slate-700'}`}
               >
-                <div className="h-10"><CardArt id={u.id} art={u.art} color={u.color} /></div>
+                <div className="h-10 relative">
+                  <CardArt id={u.id} art={u.art} color={u.color} />
+                  {u.summonedThisTurn && <span className="absolute bottom-0 right-0 bg-slate-900/90 text-[8px] px-1 rounded text-amber-300 font-bold">待機</span>}
+                </div>
                 <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
                 <div className="text-[11px] font-black text-rose-400">AP {u.curAp} / HP {u.curHp}</div>
               </div>
             ))}
           </div>
 
-          {/* ボイス＆テキストログバー */}
           <div className="bg-slate-900 py-1.5 px-3 rounded-lg border border-slate-800 space-y-0.5">
             {speechText && <div className="text-[11px] font-bold text-amber-300 truncate">💬 「{speechText}」</div>}
             <div className="text-[10px] text-sky-300 truncate">{game.log}</div>
           </div>
 
-          {/* 自分フィールド */}
-          <div className="grid grid-cols-3 gap-1.5 min-h-[96px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
-            {game[myKey].field.map((u, idx) => (
-              <div
-                key={u.uid}
-                onClick={() => isMyTurn && !u.rested ? setSelectedAttacker(selectedAttacker === idx ? null : idx) : setInspectCard(u)}
-                className={`p-1.5 rounded-lg border bg-slate-900 transition-all ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : 'border-sky-500/40'} ${u.rested ? 'opacity-50' : ''}`}
-              >
-                <div className="h-10"><CardArt id={u.id} art={u.art} color={u.color} /></div>
-                <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
-                <div className="text-[11px] font-black text-sky-400">AP {u.curAp} / HP {u.curHp}</div>
-              </div>
-            ))}
+          {/* 自分フィールド（タップ横向き・召喚酔い表示・リンク表示） */}
+          <div className="grid grid-cols-3 gap-1.5 min-h-[104px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
+            {game[myKey].field.map((u, idx) => {
+              const ready = canUnitAttack(u);
+              return (
+                <div
+                  key={u.uid}
+                  onClick={() => {
+                    if (isMyTurn && ready) {
+                      setSelectedAttacker(selectedAttacker === idx ? null : idx);
+                    } else if (isMyTurn && u.summonedThisTurn) {
+                      showToast('出したターンは攻撃できません（パイロットリンクで即行動可）');
+                    } else {
+                      setInspectCard(u);
+                    }
+                  }}
+                  className={`p-1.5 rounded-lg border bg-slate-900 ${u.rested ? 'card-tapped border-slate-600' : 'card-untapped'} ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : ready ? 'border-sky-400' : 'border-slate-700 opacity-75'}`}
+                >
+                  <div className="h-10 relative">
+                    <CardArt id={u.id} art={u.art} color={u.color} />
+                    {u.linked && <span className="absolute top-0 left-0 bg-amber-500 text-slate-950 text-[7px] px-1 rounded font-black">LINK</span>}
+                    {u.summonedThisTurn && !u.rested && <span className="absolute bottom-0 right-0 bg-slate-950/90 text-[8px] px-1 rounded text-slate-300 font-bold">待機</span>}
+                    {u.rested && <span className="absolute bottom-0 right-0 bg-rose-950/90 text-[8px] px-1 rounded text-rose-300 font-bold">TAP</span>}
+                  </div>
+                  <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
+                  <div className="text-[11px] font-black text-sky-400">AP {u.curAp} / HP {u.curHp}</div>
+                </div>
+              );
+            })}
           </div>
 
-          {/* 自分大型HUD */}
           <div className={`grid grid-cols-3 gap-2 bg-slate-900 p-2.5 rounded-xl border border-sky-500/50 text-center ${zoneHit === 'BOTTOM' ? 'anim-zone-hit border-red-500' : ''}`}>
-            <div>
-              <div className="text-[10px] text-slate-400">SHIELD</div>
-              <div className="text-xl font-black text-sky-400">{game[myKey].shields}</div>
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400">LEVEL</div>
-              <div className="text-xl font-black text-amber-400">Lv.{game[myKey].lv}</div>
-            </div>
-            <div>
-              <div className="text-[10px] text-slate-400">RESOURCE</div>
-              <div className="text-xl font-black text-emerald-400">{game[myKey].res}/{game[myKey].maxRes}</div>
-            </div>
+            <div><div className="text-[10px] text-slate-400">SHIELD</div><div className="text-xl font-black text-sky-400">{game[myKey].shields}</div></div>
+            <div><div className="text-[10px] text-slate-400">LEVEL</div><div className="text-xl font-black text-amber-400">Lv.{game[myKey].lv}</div></div>
+            <div><div className="text-[10px] text-slate-400">RESOURCE</div><div className="text-xl font-black text-emerald-400">{game[myKey].res}/{game[myKey].maxRes}</div></div>
           </div>
 
           <button disabled={!isMyTurn} onClick={endTurn} className={`w-full py-3 rounded-xl font-black ${isMyTurn ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-500'}`}>
             {game.winner ? (game.winner === myKey ? '🏆 VICTORY!' : '💀 DEFEAT...') : isMyTurn ? 'ターン終了 ▶' : '相手のターン中...'}
           </button>
 
-          {/* 手札 */}
           <div className="flex gap-2 overflow-x-auto pb-2">
             {game[myKey].hand.map((c, idx) => {
               const canPlay = isMyTurn && c.lv <= game[myKey].lv && c.cost <= game[myKey].res;
@@ -1153,7 +1018,6 @@ function App() {
         </div>
       )}
 
-      {/* フレンドからの対戦招待ポップアップ */}
       {incomingInvite && screen !== 'BATTLE' && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
           <div className="bg-slate-900 border-2 border-emerald-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center shadow-2xl">
@@ -1168,7 +1032,6 @@ function App() {
         </div>
       )}
 
-      {/* オーナーPIN入力モーダル */}
       {showPinModal && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
           <div className="bg-slate-900 border border-amber-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center">
@@ -1182,7 +1045,6 @@ function App() {
         </div>
       )}
 
-      {/* ブロッカー割り込みモーダル */}
       {pendingBlock && (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-5">
           <div className="bg-slate-900 border-2 border-amber-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center">
@@ -1190,9 +1052,7 @@ function App() {
             <div className="text-sm font-bold">{pendingBlock.attackerName} (AP {pendingBlock.attackerAp}) の攻撃！</div>
             <div className="space-y-2">
               {pendingBlock.blockers.map(({ u, i }) => (
-                <button key={u.uid} onClick={() => resolveBlock(i)} className="w-full py-2.5 bg-sky-600 rounded-xl font-bold text-xs">
-                  {u.name} (AP {u.curAp}/HP {u.curHp}) でブロック
-                </button>
+                <button key={u.uid} onClick={() => resolveBlock(i)} className="w-full py-2.5 bg-sky-600 rounded-xl font-bold text-xs">{u.name} (AP {u.curAp}/HP {u.curHp}) でブロック</button>
               ))}
               <button onClick={() => resolveBlock(null)} className="w-full py-2.5 bg-slate-800 rounded-xl font-bold text-xs text-slate-300">ブロックしない（シールドで受ける）</button>
             </div>
@@ -1200,12 +1060,11 @@ function App() {
         </div>
       )}
 
-      {/* カード詳細モーダル */}
       {inspectCard && (
         <div onClick={() => setInspectCard(null)} className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
           <div className="bg-slate-900 border border-sky-500 p-5 rounded-2xl max-w-xs w-full space-y-2">
             <div className="text-lg font-black">{inspectCard.name}</div>
-            <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / Cost.{inspectCard.cost} / {inspectCard.rarity}</div>
+            <div className="text-xs text-amber-400">Lv.{inspectCard.lv} / Cost.{inspectCard.cost} / {inspectCard.rarity === 'C' ? 'N' : inspectCard.rarity}</div>
             <p className="text-sm text-slate-200">{inspectCard.text}</p>
           </div>
         </div>
