@@ -3,8 +3,50 @@ import { createRoot } from 'react-dom/client';
 import { doc, setDoc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { CARDS, PACKS, STARTER_DECKS, APP_ID, initFirebase, loadSaveData, persistSaveData, rollPack } from './data';
 
-// --- 多層シンセSE & 日本語ボイス ---
+// --- カスタムアニメーションCSS (index.htmlを触らずに適用) ---
+const CUSTOM_CSS = `
+@keyframes cardShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+@keyframes zoneShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+@keyframes rainbowBorder {
+  0% { border-color: #f43f5e; box-shadow: 0 0 16px #f43f5e; }
+  25% { border-color: #f59e0b; box-shadow: 0 0 18px #f59e0b; }
+  50% { border-color: #10b981; box-shadow: 0 0 18px #10b981; }
+  75% { border-color: #38bdf8; box-shadow: 0 0 18px #38bdf8; }
+  100% { border-color: #a855f7; box-shadow: 0 0 16px #a855f7; }
+}
+@keyframes lrSpawn {
+  0% { transform: scale(1.25); filter: brightness(2); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.anim-card-hit { animation: cardShake 0.35s ease-in-out; box-shadow: 0 0 18px rgba(239, 68, 68, 0.95) !important; border-color: #ef4444 !important; background-color: rgba(127, 29, 29, 0.85) !important; }
+.anim-zone-hit { animation: zoneShake 0.35s ease-in-out; }
+.glow-silver { border-color: #e2e8f0 !important; box-shadow: 0 0 14px rgba(226, 232, 240, 0.75); }
+.glow-gold { border-color: #fbbf24 !important; box-shadow: 0 0 18px rgba(251, 191, 36, 0.85); }
+.glow-rainbow { animation: rainbowBorder 2s linear infinite; }
+.anim-lr-spawn { animation: lrSpawn 0.7s ease-out, rainbowBorder 1.5s linear infinite; }
+.flip-wrap { perspective: 900px; }
+.flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+.flip-inner.flipped { transform: rotateY(180deg); }
+.flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+`;
+
+// --- サウンドエンジン (SE + ループBGM + 日本語ボイス) ---
 let audioCtx = null;
+let bgmTimer = null;
+let bgmStep = 0;
+
 const getCtx = () => {
   if (!audioCtx && typeof window !== 'undefined') {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -12,6 +54,49 @@ const getCtx = () => {
   }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
+};
+
+const startBGM = () => {
+  if (bgmTimer) return;
+  const bassNotes = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+  const leadNotes = [440, 0, 523.2, 587.3, 659.2, 0, 587.3, 523.2];
+  bgmTimer = setInterval(() => {
+    try {
+      const ctx = getCtx();
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      const bFreq = bassNotes[bgmStep % bassNotes.length];
+      const lFreq = leadNotes[bgmStep % leadNotes.length];
+      // ベースライン
+      const bOsc = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      bOsc.type = 'triangle';
+      bOsc.frequency.setValueAtTime(bFreq, now);
+      bGain.gain.setValueAtTime(0.045, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      bOsc.connect(bGain); bGain.connect(ctx.destination);
+      bOsc.start(now); bOsc.stop(now + 0.24);
+      // リードシンセ
+      if (lFreq > 0) {
+        const lOsc = ctx.createOscillator();
+        const lGain = ctx.createGain();
+        lOsc.type = 'sine';
+        lOsc.frequency.setValueAtTime(lFreq, now);
+        lGain.gain.setValueAtTime(0.03, now);
+        lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        lOsc.connect(lGain); lGain.connect(ctx.destination);
+        lOsc.start(now); lOsc.stop(now + 0.22);
+      }
+      bgmStep++;
+    } catch {}
+  }, 260);
+};
+
+const stopBGM = () => {
+  if (bgmTimer) {
+    clearInterval(bgmTimer);
+    bgmTimer = null;
+  }
 };
 
 const playSE = (type) => {
@@ -27,48 +112,56 @@ const playSE = (type) => {
     if (type === 'beam') {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(1250, now);
-      osc.frequency.exponentialRampToValueAtTime(130, now + 0.24);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.start(now); osc.stop(now + 0.27);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.start(now); osc.stop(now + 0.25);
     } else if (type === 'boom') {
       osc.type = 'square';
-      osc.frequency.setValueAtTime(160, now);
-      osc.frequency.exponentialRampToValueAtTime(36, now + 0.32);
-      gain.gain.setValueAtTime(0.24, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-      osc.start(now); osc.stop(now + 0.35);
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(35, now + 0.3);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now); osc.stop(now + 0.33);
     } else if (type === 'rare') {
       osc.type = 'triangle';
       [523, 659, 784, 1046, 1318].forEach((f, i) => osc.frequency.setValueAtTime(f, now + i * 0.07));
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-      osc.start(now); osc.stop(now + 0.56);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+      osc.start(now); osc.stop(now + 0.54);
+    } else if (type === 'flip') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.start(now); osc.stop(now + 0.11);
     } else if (type === 'block') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.start(now); osc.stop(now + 0.17);
+      osc.frequency.exponentialRampToValueAtTime(600, now + 0.13);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.start(now); osc.stop(now + 0.16);
     } else {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(480, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.start(now); osc.stop(now + 0.13);
+      osc.frequency.exponentialRampToValueAtTime(860, now + 0.09);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now); osc.stop(now + 0.12);
     }
   } catch {}
 };
 
-const speak = (text) => {
+const speak = (text, enabled = true) => {
+  if (!enabled) return;
   try {
     if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ja-JP';
-    u.rate = 1.18;
+    u.rate = 1.15;
     window.speechSynthesis.speak(u);
   } catch {}
 };
@@ -126,22 +219,24 @@ const makePlayer = (deckIds) => {
   return { deck: deck.slice(11), hand: deck.slice(0, 5), shields: 6, maxRes: 1, res: 1, lv: 1, field: [] };
 };
 
-const rarityStyle = (r) => {
-  if (r === 'LR') return 'border-amber-400 bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-sky-500/20 shadow-[0_0_14px_rgba(251,191,36,0.45)]';
-  if (r === 'SR') return 'border-purple-400 bg-purple-950/40';
-  if (r === 'R') return 'border-sky-500/60 bg-slate-800';
-  return 'border-slate-700 bg-slate-900';
+const rarityGlowClass = (r) => {
+  if (r === 'LR') return 'glow-rainbow border-2';
+  if (r === 'SR') return 'glow-gold border-2';
+  if (r === 'R') return 'glow-silver border-2';
+  return 'border border-slate-700';
 };
 
 function App() {
-  const [screen, setScreen] = useState('OP'); // OP | HOME | PACK | DECK | LOBBY | BATTLE
+  const [screen, setScreen] = useState('OP');
   const [save, setSave] = useState(loadSaveData);
   const [myDeckId, setMyDeckId] = useState(STARTER_DECKS[0].id);
   const [cpuDeckId, setCpuDeckId] = useState(STARTER_DECKS[1].id);
+  const [bgmOn, setBgmOn] = useState(true);
+  const [voiceOn, setVoiceOn] = useState(true);
 
-  // パック開封
-  const [packResult, setPackResult] = useState(null);
-  const [packFlash, setPackFlash] = useState(false);
+  // パック開封 (カード回転状態管理)
+  const [packCards, setPackCards] = useState([]);
+  const [flippedIdx, setFlippedIdx] = useState({});
 
   // デッキビルダー
   const [editName, setEditName] = useState('マイオリジナルデッキ');
@@ -155,29 +250,48 @@ function App() {
   const [onlineRole, setOnlineRole] = useState(null);
   const [lobbyMsg, setLobbyMsg] = useState('');
 
-  // バトル＆演出
+  // バトル＆部位別演出
   const [game, setGame] = useState(null);
   const [selectedAttacker, setSelectedAttacker] = useState(null);
   const [inspectCard, setInspectCard] = useState(null);
   const [toast, setToast] = useState('');
-  const [cutIn, setCutIn] = useState(null);
-  const [fx, setFx] = useState({ shake: false, flash: false, atkUid: null, dmgText: null });
+  const [speechText, setSpeechText] = useState('');
+  const [hitUids, setHitUids] = useState([]);
+  const [zoneHit, setZoneHit] = useState(null); // 'TOP' | 'BOTTOM' | null
+  const [lrSpawnUid, setLrSpawnUid] = useState(null);
   const [pendingBlock, setPendingBlock] = useState(null);
   const unsubRef = useRef(null);
+
+  useEffect(() => () => stopBGM(), []);
+
+  const toggleBgm = () => {
+    if (bgmOn) { stopBGM(); setBgmOn(false); }
+    else { startBGM(); setBgmOn(true); }
+  };
 
   const showToast = (msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2300);
   };
 
-  const triggerCutIn = (title, sub, accent = 'from-sky-600 to-blue-900') => {
-    setCutIn({ title, sub, accent });
-    setTimeout(() => setCutIn(null), 1150);
+  const announce = (text) => {
+    setSpeechText(text);
+    speak(text, voiceOn);
   };
 
-  const triggerHitFx = (atkUid, dmgText, heavy = false) => {
-    setFx({ shake: heavy, flash: true, atkUid, dmgText });
-    setTimeout(() => setFx({ shake: false, flash: false, atkUid: null, dmgText: null }), 450);
+  const triggerUnitHit = (uids) => {
+    setHitUids(uids);
+    setTimeout(() => setHitUids([]), 420);
+  };
+
+  const triggerZoneHit = (zone) => {
+    setZoneHit(zone);
+    setTimeout(() => setZoneHit(null), 420);
+  };
+
+  const triggerLrSpawn = (uid) => {
+    setLrSpawnUid(uid);
+    setTimeout(() => setLrSpawnUid(null), 1100);
   };
 
   const updateSave = (next) => {
@@ -197,8 +311,9 @@ function App() {
 
   // --- CPU戦開始 ---
   const startCpuBattle = () => {
+    if (bgmOn) startBGM();
     playSE('rare');
-    speak('ミッション開始！');
+    announce('ミッション開始！全機、出撃準備！');
     setOnlineRole(null);
     setPendingBlock(null);
     setSelectedAttacker(null);
@@ -220,14 +335,8 @@ function App() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     const code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
     await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), {
-      status: 'WAITING',
-      hostUid: uid,
-      turn: 1,
-      active: 'P1',
-      winner: null,
-      P1: makePlayer(getDeckCards(myDeckId)),
-      P2: null,
-      log: '対戦相手の参加を待っています...',
+      status: 'WAITING', hostUid: uid, turn: 1, active: 'P1', winner: null,
+      P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: '対戦相手の参加を待っています...',
     });
     setRoomCode(code);
     setOnlineRole('P1');
@@ -244,10 +353,7 @@ function App() {
     const snap = await getDoc(ref);
     if (!snap.exists()) return setLobbyMsg('ルームが見つかりません');
     await updateDoc(ref, {
-      status: 'PLAYING',
-      guestUid: uid,
-      P2: makePlayer(getDeckCards(myDeckId)),
-      log: 'オンライン対戦開始！P1のターンです。',
+      status: 'PLAYING', guestUid: uid, P2: makePlayer(getDeckCards(myDeckId)), log: 'オンライン対戦開始！P1のターンです。',
     });
     setRoomCode(code);
     setOnlineRole('P2');
@@ -298,40 +404,46 @@ function App() {
     me.hand.splice(cardIdx, 1);
 
     if (card.type === 'UNIT') {
-      me.field.push({ ...card, curHp: card.hp, curAp: card.ap, rested: false });
+      const deployed = { ...card, curHp: card.hp, curAp: card.ap, rested: false };
+      me.field.push(deployed);
       if (card.rarity === 'LR') {
         playSE('rare');
-        triggerCutIn(card.name, 'LEGEND UNIT LAUNCH!', 'from-amber-500 to-rose-700');
+        triggerLrSpawn(deployed.uid);
+        announce(`レジェンド降臨！${card.name}、出る！`);
       } else {
         playSE('click');
+        announce(`${card.name}、出撃！`);
       }
-      if (card.effect === 'aoe1') { opp.field.forEach((u) => (u.curHp -= 1)); triggerHitFx(null, '全体 -1', false); }
-      if (card.effect === 'aoe2') { opp.field.forEach((u) => (u.curHp -= 2)); playSE('boom'); triggerHitFx(null, '全体 -2', true); }
-      if (card.effect === 'ping1' && opp.field[0]) { opp.field[0].curHp -= 1; triggerHitFx(null, '-1', false); }
+      const damagedOpp = [];
+      if (card.effect === 'aoe1') { opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); }); }
+      if (card.effect === 'aoe2') { playSE('boom'); opp.field.forEach((u) => { u.curHp -= 2; damagedOpp.push(u.uid); }); }
+      if (card.effect === 'ping1' && opp.field[0]) { opp.field[0].curHp -= 1; damagedOpp.push(opp.field[0].uid); }
       if (card.effect === 'heal1') { me.shields = Math.min(6, me.shields + 1); showToast('シールド +1 回復！'); }
+      if (damagedOpp.length) triggerUnitHit(damagedOpp);
       opp.field = opp.field.filter((u) => u.curHp > 0);
-      speak(`${card.name}、出撃！`);
     } else if (card.type === 'PILOT' && me.field.length > 0) {
       const target = me.field[me.field.length - 1];
       target.curAp += card.ap;
       target.curHp += card.hp;
       playSE('rare');
-      triggerCutIn('LINK COMPLETE!', `${card.name} → ${target.name}`, 'from-sky-500 to-indigo-700');
-      speak('リンク成立！');
+      announce(`リンク成立！${card.name}、${target.name}に搭乗！`);
     } else if (card.type === 'CMD') {
       playSE('beam');
-      triggerCutIn(card.name, 'COMMAND ACTIVATE', 'from-emerald-500 to-teal-800');
-      if (card.effect === 'dmg3' && opp.field[0]) { opp.field[0].curHp -= 3; triggerHitFx(null, '-3', true); }
-      if (card.effect === 'aoe1') { opp.field.forEach((u) => (u.curHp -= 1)); triggerHitFx(null, '全体 -1', true); }
+      announce(`コマンド発動！${card.name}！`);
+      const damagedOpp = [];
+      if (card.effect === 'dmg3' && opp.field[0]) { opp.field[0].curHp -= 3; damagedOpp.push(opp.field[0].uid); }
+      if (card.effect === 'aoe1') { opp.field.forEach((u) => { u.curHp -= 1; damagedOpp.push(u.uid); }); }
       if (card.effect === 'heal1') { me.shields = Math.min(6, me.shields + 1); showToast('シールド +1 回復！'); }
       if (card.effect === 'draw2') {
         for (let i = 0; i < 2; i++) if (me.deck.length) me.hand.push(me.deck.shift());
       }
       if (card.effect === 'buffAll2') me.field.forEach((u) => (u.curAp += 2));
+      if (damagedOpp.length) triggerUnitHit(damagedOpp);
       opp.field = opp.field.filter((u) => u.curHp > 0);
     } else if (card.type === 'BASE') {
       playSE('click');
       if (me.deck.length) me.hand.push(me.deck.shift());
+      announce(`${card.name}、配備完了！`);
     }
     g.log = `${card.name} をプレイしました。`;
     syncGame(g);
@@ -352,19 +464,25 @@ function App() {
     if (targetIdx === 'SHIELD') {
       opp.shields -= 1;
       playSE('boom');
-      triggerHitFx(atk.uid, 'SHIELD -1', true);
-      g.log = `${atk.name} のダイレクトアタック！残りシールド ${Math.max(0, opp.shields)}`;
+      triggerZoneHit('TOP');
+      announce(`${atk.name}のダイレクトアタック！相手シールドを破壊！`);
+      g.log = `${atk.name} のダイレクトアタック！残り相手シールド ${Math.max(0, opp.shields)}`;
       if (opp.shields <= 0) {
         g.winner = myKey;
-        speak('勝利！');
+        announce('作戦成功！我々の勝利だ！');
       }
     } else {
       const def = opp.field[targetIdx];
       def.curHp -= atk.curAp;
       const firstStrikeKill = atk.kw?.includes('先制') && def.curHp <= 0;
-      if (!firstStrikeKill) atk.curHp -= def.curAp;
+      const hitList = [def.uid];
+      if (!firstStrikeKill) {
+        atk.curHp -= def.curAp;
+        hitList.push(atk.uid);
+      }
       if (def.curHp <= 0 || atk.curHp <= 0) playSE('boom');
-      triggerHitFx(atk.uid, `-${atk.curAp}`, def.curHp <= 0);
+      triggerUnitHit(hitList);
+      announce(firstStrikeKill ? `${atk.name}の先制攻撃で撃破！` : `${atk.name}、${def.name}へ攻撃！`);
       g.log = `${atk.name} が ${def.name} に攻撃！${firstStrikeKill ? '（先制撃破！）' : ''}`;
       me.field = me.field.filter((u) => u.curHp > 0);
       opp.field = opp.field.filter((u) => u.curHp > 0);
@@ -384,7 +502,7 @@ function App() {
     nextP.lv = Math.min(10, nextP.lv + 1);
     nextP.field.forEach((u) => (u.rested = false));
     if (nextP.deck.length) nextP.hand.push(nextP.deck.shift());
-    g.log = `ターン ${g.turn} 開始`;
+    g.log = `ターン ${g.turn}：相手のターン`;
     syncGame(g);
   };
 
@@ -414,16 +532,21 @@ function App() {
         blk.curHp -= atk.curAp;
         atk.curHp -= blk.curAp;
         playSE('block');
-        triggerHitFx(blk.uid, `BLOCK -${atk.curAp}`, blk.curHp <= 0);
+        triggerUnitHit([blk.uid, atk.uid]);
+        announce(`${blk.name}で攻撃をブロック！`);
         g.log = `${blk.name} が ${atk.name} の攻撃をブロック！`;
         g.P1.field = g.P1.field.filter((u) => u.curHp > 0);
         g.P2.field = g.P2.field.filter((u) => u.curHp > 0);
       } else {
         g.P1.shields -= 1;
         playSE('boom');
-        triggerHitFx(atk.uid, 'SHIELD -1', true);
+        triggerZoneHit('BOTTOM');
+        announce('シールドに被弾！');
         g.log = `${atk.name} の攻撃を受けた！残りシールド ${Math.max(0, g.P1.shields)}`;
-        if (g.P1.shields <= 0) g.winner = 'P2';
+        if (g.P1.shields <= 0) {
+          g.winner = 'P2';
+          announce('シールド喪失…撤退する！');
+        }
       }
     }
     setPendingBlock(null);
@@ -440,7 +563,13 @@ function App() {
       if (playableIdx !== -1) {
         const c = cpu.hand.splice(playableIdx, 1)[0];
         cpu.res -= c.cost;
-        cpu.field.push({ ...c, curHp: c.hp, curAp: c.ap, rested: false });
+        const deployed = { ...c, curHp: c.hp, curAp: c.ap, rested: false };
+        cpu.field.push(deployed);
+        if (c.rarity === 'LR') {
+          playSE('rare');
+          triggerLrSpawn(deployed.uid);
+          announce(`敵のレジェンド機体、${c.name}が出現！`);
+        }
       }
       const attacker = cpu.field.find((u) => !u.rested);
       if (attacker) {
@@ -453,15 +582,19 @@ function App() {
         }
         playSE('boom');
         pl.shields -= 1;
-        triggerHitFx(attacker.uid, 'SHIELD -1', true);
-        if (pl.shields <= 0) g.winner = 'P2';
+        triggerZoneHit('BOTTOM');
+        announce(`敵の${attacker.name}から攻撃！シールドにダメージ！`);
+        if (pl.shields <= 0) {
+          g.winner = 'P2';
+          announce('シールド喪失…敗北した…');
+        }
       }
       finishCpuTurn(g);
-    }, 850);
+    }, 900);
     return () => clearTimeout(timer);
   }, [game, screen, onlineRole, pendingBlock]);
 
-  // --- パック開封 (1回 / 10連) ---
+  // --- パック開封 (背表紙→回転演出) ---
   const openPack = (pack, times = 1) => {
     const totalCost = pack.cost * times;
     if (save.gp < totalCost) return showToast(`GPが足りません！(必要: ${totalCost} GP)`);
@@ -470,13 +603,26 @@ function App() {
     const nextInv = { ...save.inventory };
     drawn.forEach((c) => { nextInv[c.id] = (nextInv[c.id] || 0) + 1; });
     updateSave({ ...save, gp: save.gp - totalCost, inventory: nextInv });
-    setPackResult(drawn);
-    const hasHigh = drawn.some((c) => c.rarity === 'LR' || c.rarity === 'SR');
-    playSE(hasHigh ? 'rare' : 'click');
-    if (hasHigh) {
-      setPackFlash(true);
-      setTimeout(() => setPackFlash(false), 500);
-    }
+    setPackCards(drawn);
+    setFlippedIdx({});
+    playSE('click');
+  };
+
+  const flipCard = (idx, rarity) => {
+    if (flippedIdx[idx]) return;
+    setFlippedIdx((prev) => ({ ...prev, [idx]: true }));
+    playSE(rarity === 'LR' || rarity === 'SR' ? 'rare' : 'flip');
+  };
+
+  const flipAllCards = () => {
+    packCards.forEach((c, i) => {
+      setTimeout(() => {
+        setFlippedIdx((prev) => ({ ...prev, [i]: true }));
+        if (i === packCards.length - 1 || c.rarity === 'LR') {
+          playSE(c.rarity === 'LR' || c.rarity === 'SR' ? 'rare' : 'flip');
+        }
+      }, i * 70);
+    });
   };
 
   // --- 自作デッキ保存＆削除 ---
@@ -502,7 +648,8 @@ function App() {
   // ================= 画面レンダリング =================
   if (screen === 'OP') {
     return (
-      <div onClick={() => { playSE('rare'); setScreen('HOME'); }} className="h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-blue-950 to-slate-950 p-6 text-center cursor-pointer">
+      <div onClick={() => { if (bgmOn) startBGM(); playSE('rare'); setScreen('HOME'); }} className="h-full flex flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-blue-950 to-slate-950 p-6 text-center cursor-pointer">
+        <style>{CUSTOM_CSS}</style>
         <svg viewBox="0 0 200 120" className="w-56 mb-4 drop-shadow-[0_0_24px_rgba(56,189,248,0.7)]">
           <path d="M100 72 L20 20 L50 62 L100 92 L150 62 L180 20 Z" fill="#f59e0b" />
           <polygon points="100,40 114,68 100,96 86,68" fill="#ef4444" />
@@ -515,34 +662,27 @@ function App() {
   }
 
   return (
-    <div className={`min-h-full bg-slate-950 text-white pb-10 transition-transform duration-100 ${fx.shake ? 'translate-x-1 -translate-y-1' : ''}`}>
-      {fx.flash && <div className="fixed inset-0 bg-white/25 pointer-events-none z-50" />}
-      {packFlash && <div className="fixed inset-0 bg-gradient-to-tr from-amber-400/50 via-fuchsia-500/40 to-sky-400/50 pointer-events-none z-50 animate-pulse" />}
+    <div className="min-h-full bg-slate-950 text-white pb-10 relative overflow-x-hidden">
+      <style>{CUSTOM_CSS}</style>
+
+      {/* 上半分・下半分ダメージオーバーレイ */}
+      {zoneHit === 'TOP' && (
+        <div className="fixed top-0 inset-x-0 h-1/2 bg-gradient-to-b from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />
+      )}
+      {zoneHit === 'BOTTOM' && (
+        <div className="fixed bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />
+      )}
+
       {toast && <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-full shadow-lg text-xs whitespace-nowrap">{toast}</div>}
-
-      {/* カットイン演出 */}
-      {cutIn && (
-        <div className="fixed inset-x-0 top-1/3 z-50 pointer-events-none flex items-center justify-center">
-          <div className={`w-full py-4 px-6 bg-gradient-to-r ${cutIn.accent} border-y-2 border-white/80 text-center shadow-2xl`}>
-            <div className="text-[10px] tracking-[0.3em] text-amber-200 font-black">{cutIn.sub}</div>
-            <div className="text-xl font-black tracking-wider text-white drop-shadow">{cutIn.title}</div>
-          </div>
-        </div>
-      )}
-
-      {/* ダメージポップアップ */}
-      {fx.dmgText && (
-        <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center">
-          <div className="text-4xl font-black text-rose-400 drop-shadow-[0_0_12px_rgba(244,63,94,0.9)] animate-bounce">{fx.dmgText}</div>
-        </div>
-      )}
 
       {/* ヘッダー */}
       {screen !== 'BATTLE' && (
         <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
           <button onClick={() => setScreen('HOME')} className="font-black text-sky-400 tracking-wider">GCG SIM</button>
-          <div className="flex items-center gap-2">
-            <span className="bg-amber-500/20 border border-amber-400/50 text-amber-300 px-3 py-1 rounded-full text-xs font-bold">💰 {save.gp} GP</span>
+          <div className="flex items-center gap-1.5">
+            <button onClick={toggleBgm} className={`text-[10px] px-2 py-1 rounded font-bold ${bgmOn ? 'bg-sky-600' : 'bg-slate-800 text-slate-400'}`}>🎵 {bgmOn ? 'ON' : 'OFF'}</button>
+            <button onClick={() => setVoiceOn(!voiceOn)} className={`text-[10px] px-2 py-1 rounded font-bold ${voiceOn ? 'bg-emerald-600' : 'bg-slate-800 text-slate-400'}`}>🗣️ {voiceOn ? 'ON' : 'OFF'}</button>
+            <span className="bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-1 rounded-full text-xs font-bold">💰 {save.gp}</span>
             <button onClick={() => updateSave({ ...save, gp: save.gp + 1500 })} className="text-[10px] bg-slate-800 px-2 py-1 rounded text-slate-300">+1500</button>
           </div>
         </div>
@@ -566,7 +706,7 @@ function App() {
           <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦 (6桁コード)</button>
 
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => { setPackResult(null); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">🎁 パック開封</button>
+            <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">🎁 パック開封</button>
             <button onClick={() => setScreen('DECK')} className="py-4 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow">🃏 デッキ構築</button>
           </div>
 
@@ -584,7 +724,7 @@ function App() {
         </div>
       )}
 
-      {/* パック開封画面 */}
+      {/* パック開封画面 (背表紙→回転→銀/金/虹枠発光) */}
       {screen === 'PACK' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <h2 className="font-black text-lg">🎁 仮想ブースターパック</h2>
@@ -600,17 +740,40 @@ function App() {
               </div>
             ))}
           </div>
-          {packResult && (
-            <div className="bg-slate-900 p-4 rounded-xl border border-amber-400/60 space-y-2">
-              <div className="text-xs font-bold text-amber-300">✨ 開封結果 ({packResult.length}枚獲得！)</div>
-              <div className="grid grid-cols-1 gap-2 max-h-80 overflow-y-auto">
-                {packResult.map((c, i) => (
-                  <div key={i} className={`flex items-center justify-between p-2 rounded-lg border ${rarityStyle(c.rarity)}`}>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded ${c.rarity === 'LR' ? 'bg-amber-400 text-slate-950' : c.rarity === 'SR' ? 'bg-purple-500' : 'bg-slate-600'}`}>{c.rarity}</span>
-                    <span className="font-bold text-xs flex-1 ml-2">{c.name}</span>
-                    <span className="text-[10px] text-slate-300">所持: {save.inventory[c.id] || 0}</span>
-                  </div>
-                ))}
+
+          {packCards.length > 0 && (
+            <div className="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-300">カードをタップしてめくる！</span>
+                <button onClick={flipAllCards} className="bg-sky-600 px-3 py-1 rounded-lg text-xs font-bold">すべてめくる</button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {packCards.map((c, i) => {
+                  const isFlipped = !!flippedIdx[i];
+                  return (
+                    <div key={i} onClick={() => flipCard(i, c.rarity)} className="flip-wrap h-36 cursor-pointer">
+                      <div className={`flip-inner ${isFlipped ? 'flipped' : ''}`}>
+                        {/* 背表紙（裏面） */}
+                        <div className="flip-face rounded-xl bg-gradient-to-br from-slate-800 via-blue-950 to-slate-900 border-2 border-sky-500/60 flex flex-col items-center justify-center p-2 shadow">
+                          <svg viewBox="0 0 100 60" className="w-12 opacity-90">
+                            <path d="M50 38 L10 12 L28 34 L50 48 L72 34 L90 12 Z" fill="#f59e0b" />
+                          </svg>
+                          <div className="text-[10px] font-black tracking-widest text-sky-300 mt-1">GCG</div>
+                          <div className="text-[8px] text-slate-400 mt-1">TAP</div>
+                        </div>
+                        {/* 表面（R=銀 / SR=金 / LR=虹枠発光） */}
+                        <div className={`flip-face flip-back rounded-xl bg-slate-900 p-1.5 flex flex-col justify-between ${rarityGlowClass(c.rarity)}`}>
+                          <div className="flex justify-between items-center">
+                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded ${c.rarity === 'LR' ? 'bg-gradient-to-r from-amber-400 via-pink-500 to-sky-400 text-white' : c.rarity === 'SR' ? 'bg-amber-400 text-slate-950' : c.rarity === 'R' ? 'bg-slate-200 text-slate-950' : 'bg-slate-700'}`}>{c.rarity}</span>
+                            <span className="text-[9px] text-slate-400">所持:{save.inventory[c.id] || 0}</span>
+                          </div>
+                          <div className="h-12 my-1"><CardArt art={c.art} color={c.color} /></div>
+                          <div className="text-[10px] font-bold leading-tight line-clamp-2">{c.name}</div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -677,14 +840,18 @@ function App() {
       {/* バトル画面 */}
       {screen === 'BATTLE' && game && (
         <div className="p-2 max-w-md mx-auto flex flex-col gap-2">
-          <div className="flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40">
+          {/* 相手ステータス (上半分被弾で震える) */}
+          <div className={`flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40 ${zoneHit === 'TOP' ? 'anim-zone-hit border-red-500' : ''}`}>
             <span className="text-xs font-bold text-rose-400">ENEMY</span>
-            <div className="flex gap-3 text-xs font-black">
+            <div className="flex gap-2.5 text-xs font-black">
               <span>🛡️ {game[oppKey].shields}</span>
               <span>Lv.{game[oppKey].lv}</span>
               <span>⚡ {game[oppKey].res}/{game[oppKey].maxRes}</span>
             </div>
-            <button onClick={() => setScreen('HOME')} className="text-[10px] bg-slate-800 px-2 py-1 rounded">撤退</button>
+            <div className="flex gap-1">
+              <button onClick={toggleBgm} className="text-[10px] bg-slate-800 px-1.5 py-1 rounded">{bgmOn ? '🎵' : '🔇'}</button>
+              <button onClick={() => setScreen('HOME')} className="text-[10px] bg-slate-800 px-2 py-1 rounded">撤退</button>
+            </div>
           </div>
 
           {selectedAttacker !== null && (
@@ -694,7 +861,11 @@ function App() {
           {/* 相手フィールド */}
           <div className="grid grid-cols-3 gap-1.5 min-h-[96px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
             {game[oppKey].field.map((u, idx) => (
-              <div key={u.uid} onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)} className={`p-1.5 rounded-lg border transition-transform duration-150 ${fx.atkUid === u.uid ? 'translate-y-4 scale-105' : ''} ${selectedAttacker !== null ? 'border-rose-400 animate-pulse' : 'border-slate-700'} bg-slate-900`}>
+              <div
+                key={u.uid}
+                onClick={() => selectedAttacker !== null ? attackTarget(idx) : setInspectCard(u)}
+                className={`p-1.5 rounded-lg border bg-slate-900 transition-all ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker !== null ? 'border-rose-400' : 'border-slate-700'}`}
+              >
                 <div className="h-10"><CardArt art={u.art} color={u.color} /></div>
                 <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
                 <div className="text-[11px] font-black text-rose-400">AP {u.curAp} / HP {u.curHp}</div>
@@ -702,12 +873,20 @@ function App() {
             ))}
           </div>
 
-          <div className="text-center text-[11px] bg-slate-900 py-1.5 px-2 rounded-lg text-sky-300 border border-slate-800">{game.log}</div>
+          {/* ボイス＆テキストログバー */}
+          <div className="bg-slate-900 py-1.5 px-3 rounded-lg border border-slate-800 space-y-0.5">
+            {speechText && <div className="text-[11px] font-bold text-amber-300 truncate">💬 「{speechText}」</div>}
+            <div className="text-[10px] text-sky-300 truncate">{game.log}</div>
+          </div>
 
           {/* 自分フィールド */}
           <div className="grid grid-cols-3 gap-1.5 min-h-[96px] bg-slate-900/50 p-1.5 rounded-xl border border-slate-800">
             {game[myKey].field.map((u, idx) => (
-              <div key={u.uid} onClick={() => isMyTurn && !u.rested ? setSelectedAttacker(selectedAttacker === idx ? null : idx) : setInspectCard(u)} className={`p-1.5 rounded-lg border transition-transform duration-150 ${fx.atkUid === u.uid ? '-translate-y-4 scale-105' : ''} ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : 'border-sky-500/40'} ${u.rested ? 'opacity-50' : ''} bg-slate-900`}>
+              <div
+                key={u.uid}
+                onClick={() => isMyTurn && !u.rested ? setSelectedAttacker(selectedAttacker === idx ? null : idx) : setInspectCard(u)}
+                className={`p-1.5 rounded-lg border bg-slate-900 transition-all ${hitUids.includes(u.uid) ? 'anim-card-hit' : ''} ${lrSpawnUid === u.uid ? 'anim-lr-spawn' : ''} ${selectedAttacker === idx ? 'border-amber-400 ring-2 ring-amber-400' : 'border-sky-500/40'} ${u.rested ? 'opacity-50' : ''}`}
+              >
                 <div className="h-10"><CardArt art={u.art} color={u.color} /></div>
                 <div className="text-[10px] font-bold truncate mt-1">{u.name}</div>
                 <div className="text-[11px] font-black text-sky-400">AP {u.curAp} / HP {u.curHp}</div>
@@ -715,8 +894,8 @@ function App() {
             ))}
           </div>
 
-          {/* 自分大型HUD */}
-          <div className="grid grid-cols-3 gap-2 bg-slate-900 p-2.5 rounded-xl border border-sky-500/50 text-center">
+          {/* 自分大型HUD (下半分被弾で震える) */}
+          <div className={`grid grid-cols-3 gap-2 bg-slate-900 p-2.5 rounded-xl border border-sky-500/50 text-center ${zoneHit === 'BOTTOM' ? 'anim-zone-hit border-red-500' : ''}`}>
             <div>
               <div className="text-[10px] text-slate-400">SHIELD</div>
               <div className="text-xl font-black text-sky-400">{game[myKey].shields}</div>
