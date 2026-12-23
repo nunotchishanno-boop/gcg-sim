@@ -91,7 +91,7 @@ export default function CardArt({ id, art = 'gundam', color = 'BLUE', className 
   }
 
   const ext = EXT_CANDIDATES[extIndex];
-  const src = `/images/${id}.${ext}`;
+  const src = `/cards/${id}.${ext}`;
 
   return (
     <img
