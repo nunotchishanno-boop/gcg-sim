@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { doc, setDoc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, onSnapshot, updateDoc, deleteDoc } from 'firebase/firestore';
 import { CARDS, PACKS, STARTER_DECKS, APP_ID, initFirebase, loadSaveData, persistSaveData, rollPack } from './data';
 import CardArt from './CardArt';
 
-// --- オーナー設定 & ギフトコード生成/検証 ---
+// --- オーナー設定 & ギフトコード ---
 const OWNER_PIN = '1991';
 const OWNER_KEY = 'gcg_owner_mode_v1';
 const CODE_SECRET = 'GCG1991SECRET';
@@ -30,6 +30,11 @@ const verifyGiftCode = (raw) => {
   if (amount <= 0 || amount > 50000) return null;
   if (calcHash(`${amount}-${m[2]}-${CODE_SECRET}`) !== m[3]) return null;
   return { code, amount };
+};
+
+const makeCode6 = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
 };
 
 // --- カスタムアニメーションCSS ---
@@ -120,10 +125,7 @@ const startBGM = () => {
 };
 
 const stopBGM = () => {
-  if (bgmTimer) {
-    clearInterval(bgmTimer);
-    bgmTimer = null;
-  }
+  if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
 };
 
 const playSE = (type) => {
@@ -133,8 +135,7 @@ const playSE = (type) => {
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+    osc.connect(gain); gain.connect(ctx.destination);
 
     if (type === 'beam') {
       osc.type = 'sawtooth';
@@ -210,9 +211,20 @@ const rarityGlowClass = (r) => {
   return 'border border-slate-700';
 };
 
+// プレイヤーIDを初期生成してセーブデータに付与
+const initSaveWithProfile = () => {
+  const base = loadSaveData();
+  let changed = false;
+  if (!base.playerId) { base.playerId = makeCode6(); changed = true; }
+  if (!base.playerName) { base.playerName = 'パイロット'; changed = true; }
+  if (!base.friends) { base.friends = []; changed = true; }
+  if (changed) persistSaveData(base);
+  return base;
+};
+
 function App() {
   const [screen, setScreen] = useState('OP');
-  const [save, setSave] = useState(loadSaveData);
+  const [save, setSave] = useState(initSaveWithProfile);
   const [myDeckId, setMyDeckId] = useState(STARTER_DECKS[0].id);
   const [cpuDeckId, setCpuDeckId] = useState(STARTER_DECKS[1].id);
   const [bgmOn, setBgmOn] = useState(true);
@@ -225,6 +237,11 @@ function App() {
   const [pinInput, setPinInput] = useState('');
   const [giftInput, setGiftInput] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
+
+  // フレンド & リアルタイム招待
+  const [friendIdInput, setFriendIdInput] = useState('');
+  const [friendNameInput, setFriendNameInput] = useState('');
+  const [incomingInvite, setIncomingInvite] = useState(null);
 
   // パック開封
   const [packCards, setPackCards] = useState([]);
@@ -242,7 +259,7 @@ function App() {
   const [onlineRole, setOnlineRole] = useState(null);
   const [lobbyMsg, setLobbyMsg] = useState('');
 
-  // バトル＆部位別演出
+  // バトル＆演出
   const [game, setGame] = useState(null);
   const [selectedAttacker, setSelectedAttacker] = useState(null);
   const [inspectCard, setInspectCard] = useState(null);
@@ -253,8 +270,13 @@ function App() {
   const [lrSpawnUid, setLrSpawnUid] = useState(null);
   const [pendingBlock, setPendingBlock] = useState(null);
   const unsubRef = useRef(null);
+  const inviteUnsubRef = useRef(null);
 
-  useEffect(() => () => stopBGM(), []);
+  useEffect(() => () => {
+    stopBGM();
+    if (unsubRef.current) unsubRef.current();
+    if (inviteUnsubRef.current) inviteUnsubRef.current();
+  }, []);
 
   const toggleBgm = () => {
     if (bgmOn) { stopBGM(); setBgmOn(false); }
@@ -291,18 +313,42 @@ function App() {
     persistSaveData(next);
   };
 
-  // --- オーナー解放 & ギフトコード処理 ---
+  // --- Firebase 接続 & 自分宛て招待の自動監視 ---
+  const ensureFirebase = async () => {
+    const res = await initFirebase();
+    setFb({ db: res.db, uid: res.uid, status: res.error ? `エラー: ${res.error}` : '接続完了' });
+    if (res.db && save.playerId && !inviteUnsubRef.current) {
+      const invRef = doc(res.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId);
+      inviteUnsubRef.current = onSnapshot(invRef, (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.roomCode) {
+            playSE('rare');
+            setIncomingInvite(data);
+          }
+        } else {
+          setIncomingInvite(null);
+        }
+      });
+    }
+    return res;
+  };
+
+  // ホーム遷移時にFirebase自動接続を試行（招待を受け取れるようにする）
+  useEffect(() => {
+    if (screen === 'HOME' && !fb.db) {
+      ensureFirebase();
+    }
+  }, [screen]);
+
+  // --- オーナー解放 & ギフトコード ---
   const handleLogoTap = () => {
     setScreen('HOME');
     const next = logoTaps + 1;
     if (next >= 5) {
       setLogoTaps(0);
-      if (isOwner) {
-        showToast('すでにオーナーモードONです');
-      } else {
-        setPinInput('');
-        setShowPinModal(true);
-      }
+      if (isOwner) showToast('すでにオーナーモードONです');
+      else { setPinInput(''); setShowPinModal(true); }
     } else {
       setLogoTaps(next);
     }
@@ -338,15 +384,66 @@ function App() {
     showToast(`🎁 +${parsed.amount} GP を受け取りました！`);
   };
 
+  // --- フレンド登録・削除・招待 ---
+  const addFriend = () => {
+    const fid = friendIdInput.trim().toUpperCase();
+    const fname = friendNameInput.trim() || `フレンド(${fid})`;
+    if (fid.length !== 6) return showToast('6桁のプレイヤーIDを入力してください');
+    if (fid === save.playerId) return showToast('自分のIDは登録できません');
+    if (save.friends.some((f) => f.id === fid)) return showToast('すでに登録済みです');
+    updateSave({ ...save, friends: [...save.friends, { id: fid, name: fname }] });
+    setFriendIdInput('');
+    setFriendNameInput('');
+    playSE('click');
+    showToast(`${fname} をフレンド登録しました！`);
+  };
+
+  const removeFriend = (fid) => {
+    updateSave({ ...save, friends: save.friends.filter((f) => f.id !== fid) });
+    showToast('フレンドを削除しました');
+  };
+
+  const inviteFriend = async (friend) => {
+    const { db, uid, error } = await ensureFirebase();
+    if (!db) return setLobbyMsg(error || 'Firebase未設定のため招待できません');
+    const code = makeCode6();
+    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), {
+      status: 'WAITING', hostUid: uid, turn: 1, active: 'P1', winner: null,
+      P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: `${friend.name} の参加を待っています...`,
+    });
+    await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'invites', friend.id), {
+      fromId: save.playerId,
+      fromName: save.playerName || 'パイロット',
+      roomCode: code,
+      createdAt: Date.now(),
+    });
+    setRoomCode(code);
+    setOnlineRole('P1');
+    setLobbyMsg(`${friend.name} に招待を送りました！（ルーム: ${code}）`);
+    playSE('rare');
+    subscribeRoom(db, code);
+  };
+
+  const acceptInvite = async () => {
+    if (!incomingInvite) return;
+    const targetCode = incomingInvite.roomCode;
+    if (fb.db && save.playerId) {
+      await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
+    }
+    setIncomingInvite(null);
+    await joinRoomByCode(targetCode);
+  };
+
+  const declineInvite = async () => {
+    if (fb.db && save.playerId) {
+      await deleteDoc(doc(fb.db, 'artifacts', APP_ID, 'public', 'data', 'invites', save.playerId)).catch(() => {});
+    }
+    setIncomingInvite(null);
+    showToast('招待を辞退しました');
+  };
+
   const allDecks = [...STARTER_DECKS, ...save.customDecks];
   const getDeckCards = (id) => (allDecks.find((d) => d.id === id) || STARTER_DECKS[0]).cards;
-
-  // --- Firebase ---
-  const ensureFirebase = async () => {
-    const res = await initFirebase();
-    setFb({ db: res.db, uid: res.uid, status: res.error ? `エラー: ${res.error}` : '接続完了' });
-    return res;
-  };
 
   // --- CPU戦開始 ---
   const startCpuBattle = () => {
@@ -357,9 +454,7 @@ function App() {
     setPendingBlock(null);
     setSelectedAttacker(null);
     setGame({
-      turn: 1,
-      active: 'P1',
-      winner: null,
+      turn: 1, active: 'P1', winner: null,
       P1: makePlayer(getDeckCards(myDeckId)),
       P2: makePlayer(getDeckCards(cpuDeckId)),
       log: 'バトル開始！あなたのターンです。',
@@ -367,12 +462,11 @@ function App() {
     setScreen('BATTLE');
   };
 
-  // --- オンライン ---
+  // --- オンラインルーム作成＆参加 ---
   const createRoom = async () => {
     const { db, uid, error } = await ensureFirebase();
     if (!db) return setLobbyMsg(error || 'Firebase未設定です');
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    const code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    const code = makeCode6();
     await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'rooms', code), {
       status: 'WAITING', hostUid: uid, turn: 1, active: 'P1', winner: null,
       P1: makePlayer(getDeckCards(myDeckId)), P2: null, log: '対戦相手の参加を待っています...',
@@ -383,8 +477,8 @@ function App() {
     subscribeRoom(db, code);
   };
 
-  const joinRoom = async () => {
-    const code = joinInput.trim().toUpperCase();
+  const joinRoomByCode = async (rawCode) => {
+    const code = rawCode.trim().toUpperCase();
     if (code.length !== 6) return setLobbyMsg('6桁のコードを入力してください');
     const { db, uid, error } = await ensureFirebase();
     if (!db) return setLobbyMsg(error || 'Firebase未設定です');
@@ -745,14 +839,14 @@ function App() {
           </div>
 
           <button onClick={startCpuBattle} className="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 font-black text-lg shadow-lg">⚔️ CPU対戦スタート</button>
-          <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦 (6桁コード)</button>
+          <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦 ＆ フレンド招待</button>
 
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">🎁 パック開封</button>
             <button onClick={() => setScreen('DECK')} className="py-4 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow">🃏 デッキ構築</button>
           </div>
 
-          {/* ギフトコード受け取り (全員表示) */}
+          {/* ギフトコード受け取り */}
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
             <div className="text-xs font-bold text-slate-300">🎁 ギフトコード入力（GP受取）</div>
             <div className="flex gap-2">
@@ -761,7 +855,7 @@ function App() {
             </div>
           </div>
 
-          {/* オーナー専用パネル (自分の端末のみ) */}
+          {/* オーナー専用パネル */}
           {isOwner && (
             <div className="bg-slate-900 p-4 rounded-xl border-2 border-amber-500/60 space-y-3">
               <div className="flex items-center justify-between">
@@ -889,22 +983,76 @@ function App() {
         </div>
       )}
 
-      {/* オンラインロビー */}
+      {/* オンラインロビー ＆ フレンド招待 */}
       {screen === 'LOBBY' && (
         <div className="p-4 max-w-md mx-auto space-y-4">
           <div className="text-xs bg-slate-900 p-3 rounded-lg border border-slate-800">通信状態: <span className="text-emerald-400 font-bold">{fb.status}</span></div>
-          <button onClick={createRoom} className="w-full py-3.5 rounded-xl bg-sky-600 font-bold">ルームを作成する</button>
-          {roomCode && (
-            <div className="bg-slate-900 p-4 rounded-xl border border-sky-500 text-center space-y-2">
-              <div className="text-xs text-slate-400">ルームコード</div>
-              <div className="text-3xl font-black tracking-widest text-amber-400 select-all">{roomCode}</div>
-              <button onClick={() => { navigator.clipboard?.writeText(roomCode); showToast('コピーしました！'); }} className="bg-slate-800 px-4 py-1.5 rounded-lg text-xs">📋 コピー</button>
+
+          {/* 自分のプロフィール */}
+          <div className="bg-slate-900 p-3.5 rounded-xl border border-sky-500/40 space-y-2">
+            <div className="text-xs font-bold text-sky-400">👤 自分のプロフィール（フレンド登録用）</div>
+            <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg">
+              <div>
+                <div className="text-[10px] text-slate-400">あなたのID</div>
+                <div className="text-lg font-black tracking-widest text-amber-400 select-all">{save.playerId}</div>
+              </div>
+              <button onClick={() => { navigator.clipboard?.writeText(save.playerId); showToast('自分のIDをコピーしました！'); }} className="bg-slate-800 px-3 py-1.5 rounded-lg text-xs font-bold">📋 IDコピー</button>
             </div>
-          )}
-          <div className="flex gap-2">
-            <input value={joinInput} onChange={(e) => setJoinInput(e.target.value)} maxLength={6} placeholder="6桁コード入力" className="flex-1 bg-slate-900 border border-slate-700 p-3 rounded-xl uppercase font-bold tracking-widest" />
-            <button onClick={joinRoom} className="bg-emerald-600 px-5 rounded-xl font-bold">参加</button>
+            <input
+              value={save.playerName}
+              onChange={(e) => updateSave({ ...save, playerName: e.target.value })}
+              maxLength={12}
+              placeholder="あなたのプレイヤー名"
+              className="w-full bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs font-bold"
+            />
           </div>
+
+          {/* フレンド登録＆招待リスト */}
+          <div className="bg-slate-900 p-3.5 rounded-xl border border-emerald-500/40 space-y-3">
+            <div className="text-xs font-bold text-emerald-400">🤝 フレンド登録 ＆ ワンタップ招待</div>
+            <div className="flex gap-1.5">
+              <input value={friendIdInput} onChange={(e) => setFriendIdInput(e.target.value)} maxLength={6} placeholder="相手の6桁ID" className="w-28 bg-slate-950 border border-slate-700 px-2.5 py-2 rounded-lg text-xs uppercase font-bold" />
+              <input value={friendNameInput} onChange={(e) => setFriendNameInput(e.target.value)} maxLength={12} placeholder="名前" className="flex-1 bg-slate-950 border border-slate-700 px-2.5 py-2 rounded-lg text-xs" />
+              <button onClick={addFriend} className="bg-emerald-600 px-3 rounded-lg text-xs font-bold">登録</button>
+            </div>
+
+            {save.friends.length === 0 ? (
+              <div className="text-[11px] text-slate-500 text-center py-2">まだフレンドが登録されていません</div>
+            ) : (
+              <div className="space-y-2">
+                {save.friends.map((f) => (
+                  <div key={f.id} className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg border border-slate-800">
+                    <div>
+                      <div className="text-xs font-bold">{f.name}</div>
+                      <div className="text-[10px] text-slate-400">ID: {f.id}</div>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button onClick={() => inviteFriend(f)} className="bg-sky-600 px-3 py-1.5 rounded-lg text-xs font-bold">⚔️ 招待</button>
+                      <button onClick={() => removeFriend(f.id)} className="bg-slate-800 text-rose-400 px-2 py-1.5 rounded-lg text-[10px] font-bold">削除</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* 従来の6桁ルームコード対戦 */}
+          <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-3">
+            <div className="text-xs font-bold text-slate-400">🔑 ルームコードで直接対戦</div>
+            <button onClick={createRoom} className="w-full py-3 rounded-xl bg-sky-600 font-bold text-sm">ルームを作成する</button>
+            {roomCode && (
+              <div className="bg-slate-950 p-3 rounded-xl border border-sky-500 text-center space-y-1.5">
+                <div className="text-[10px] text-slate-400">ルームコード</div>
+                <div className="text-2xl font-black tracking-widest text-amber-400 select-all">{roomCode}</div>
+                <button onClick={() => { navigator.clipboard?.writeText(roomCode); showToast('コピーしました！'); }} className="bg-slate-800 px-3 py-1 rounded-lg text-xs">📋 コピー</button>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <input value={joinInput} onChange={(e) => setJoinInput(e.target.value)} maxLength={6} placeholder="6桁コード入力" className="flex-1 bg-slate-950 border border-slate-700 p-2.5 rounded-xl uppercase font-bold tracking-widest text-sm" />
+              <button onClick={() => joinRoomByCode(joinInput)} className="bg-emerald-600 px-4 rounded-xl font-bold text-sm">参加</button>
+            </div>
+          </div>
+
           {lobbyMsg && <div className="text-xs text-amber-300 bg-slate-900 p-3 rounded-lg">{lobbyMsg}</div>}
         </div>
       )}
@@ -1001,6 +1149,21 @@ function App() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* フレンドからの対戦招待ポップアップ */}
+      {incomingInvite && screen !== 'BATTLE' && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+          <div className="bg-slate-900 border-2 border-emerald-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center shadow-2xl">
+            <div className="text-xs font-black text-emerald-400 animate-pulse">📩 BATTLE INVITATION</div>
+            <div className="text-base font-black">{incomingInvite.fromName} さんから<br />対戦招待が届きました！</div>
+            <div className="text-[11px] text-slate-400">ルーム: {incomingInvite.roomCode}</div>
+            <div className="flex gap-2 pt-1">
+              <button onClick={declineInvite} className="flex-1 py-2.5 bg-slate-800 rounded-xl text-xs font-bold text-slate-300">辞退</button>
+              <button onClick={acceptInvite} className="flex-1 py-2.5 bg-emerald-500 text-slate-950 rounded-xl text-xs font-black">⚔️ 参加する</button>
+            </div>
           </div>
         </div>
       )}
