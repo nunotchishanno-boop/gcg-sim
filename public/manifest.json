@@ -1,0 +1,17 @@
+{
+  "name": "GCG Tactical Simulator",
+  "short_name": "GCG Sim",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23020617'/%3E%3Cpath d='M256 268 L96 144 L156 244 L256 320 L356 244 L416 144 Z' fill='%23f59e0b'/%3E%3Cpolygon points='256,196 286,256 256,316 226,256' fill='%23ef4444'/%3E%3Ctext x='256' y='410' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='900' font-size='76'%3EGCG%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
