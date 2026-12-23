@@ -4,6 +4,34 @@ import { doc, setDoc, getDoc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { CARDS, PACKS, STARTER_DECKS, APP_ID, initFirebase, loadSaveData, persistSaveData, rollPack } from './data';
 import CardArt from './CardArt';
 
+// --- オーナー設定 & ギフトコード生成/検証 ---
+const OWNER_PIN = '1991';
+const OWNER_KEY = 'gcg_owner_mode_v1';
+const CODE_SECRET = 'GCG1991SECRET';
+
+const calcHash = (str) => {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 1296;
+  return h.toString(36).toUpperCase().padStart(2, '0');
+};
+
+const generateGiftCode = (amount) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rand = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  const sig = calcHash(`${amount}-${rand}-${CODE_SECRET}`);
+  return `GCG-${amount}-${rand}-${sig}`;
+};
+
+const verifyGiftCode = (raw) => {
+  const code = raw.trim().toUpperCase();
+  const m = code.match(/^GCG-(\d+)-([A-Z0-9]{4})-([A-Z0-9]{2})$/);
+  if (!m) return null;
+  const amount = parseInt(m[1], 10);
+  if (amount <= 0 || amount > 50000) return null;
+  if (calcHash(`${amount}-${m[2]}-${CODE_SECRET}`) !== m[3]) return null;
+  return { code, amount };
+};
+
 // --- カスタムアニメーションCSS ---
 const CUSTOM_CSS = `
 @keyframes cardShake {
@@ -190,6 +218,14 @@ function App() {
   const [bgmOn, setBgmOn] = useState(true);
   const [voiceOn, setVoiceOn] = useState(true);
 
+  // オーナーモード & ギフトコード
+  const [isOwner, setIsOwner] = useState(() => localStorage.getItem(OWNER_KEY) === '1');
+  const [logoTaps, setLogoTaps] = useState(0);
+  const [showPinModal, setShowPinModal] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [giftInput, setGiftInput] = useState('');
+  const [issuedCode, setIssuedCode] = useState('');
+
   // パック開封
   const [packCards, setPackCards] = useState([]);
   const [flippedIdx, setFlippedIdx] = useState({});
@@ -253,6 +289,53 @@ function App() {
   const updateSave = (next) => {
     setSave(next);
     persistSaveData(next);
+  };
+
+  // --- オーナー解放 & ギフトコード処理 ---
+  const handleLogoTap = () => {
+    setScreen('HOME');
+    const next = logoTaps + 1;
+    if (next >= 5) {
+      setLogoTaps(0);
+      if (isOwner) {
+        showToast('すでにオーナーモードONです');
+      } else {
+        setPinInput('');
+        setShowPinModal(true);
+      }
+    } else {
+      setLogoTaps(next);
+    }
+  };
+
+  const submitPin = () => {
+    if (pinInput === OWNER_PIN) {
+      localStorage.setItem(OWNER_KEY, '1');
+      setIsOwner(true);
+      setShowPinModal(false);
+      playSE('rare');
+      showToast('👑 オーナーモードを解放しました！');
+    } else {
+      showToast('PINが違います');
+    }
+  };
+
+  const disableOwner = () => {
+    localStorage.removeItem(OWNER_KEY);
+    setIsOwner(false);
+    setIssuedCode('');
+    showToast('通常モードに切り替えました');
+  };
+
+  const redeemGiftCode = () => {
+    const parsed = verifyGiftCode(giftInput);
+    if (!parsed) return showToast('無効なギフトコードです');
+    const used = save.usedCodes || [];
+    if (used.includes(parsed.code)) return showToast('このコードはすでに使用済みです');
+    updateSave({ ...save, gp: save.gp + parsed.amount, usedCodes: [...used, parsed.code] });
+    setGiftInput('');
+    playSE('rare');
+    showToast(`🎁 +${parsed.amount} GP を受け取りました！`);
   };
 
   const allDecks = [...STARTER_DECKS, ...save.customDecks];
@@ -550,7 +633,7 @@ function App() {
     return () => clearTimeout(timer);
   }, [game, screen, onlineRole, pendingBlock]);
 
-  // --- パック開封 (背表紙→回転演出) ---
+  // --- パック開封 ---
   const openPack = (pack, times = 1) => {
     const totalCost = pack.cost * times;
     if (save.gp < totalCost) return showToast(`GPが足りません！(必要: ${totalCost} GP)`);
@@ -621,7 +704,6 @@ function App() {
     <div className="min-h-full bg-slate-950 text-white pb-10 relative overflow-x-hidden">
       <style>{CUSTOM_CSS}</style>
 
-      {/* 上半分・下半分ダメージオーバーレイ */}
       {zoneHit === 'TOP' && (
         <div className="fixed top-0 inset-x-0 h-1/2 bg-gradient-to-b from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />
       )}
@@ -634,12 +716,16 @@ function App() {
       {/* ヘッダー */}
       {screen !== 'BATTLE' && (
         <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
-          <button onClick={() => setScreen('HOME')} className="font-black text-sky-400 tracking-wider">GCG SIM</button>
+          <button onClick={handleLogoTap} className="font-black text-sky-400 tracking-wider select-none">
+            GCG SIM {isOwner && <span className="text-amber-400 text-xs">👑</span>}
+          </button>
           <div className="flex items-center gap-1.5">
             <button onClick={toggleBgm} className={`text-[10px] px-2 py-1 rounded font-bold ${bgmOn ? 'bg-sky-600' : 'bg-slate-800 text-slate-400'}`}>🎵 {bgmOn ? 'ON' : 'OFF'}</button>
             <button onClick={() => setVoiceOn(!voiceOn)} className={`text-[10px] px-2 py-1 rounded font-bold ${voiceOn ? 'bg-emerald-600' : 'bg-slate-800 text-slate-400'}`}>🗣️ {voiceOn ? 'ON' : 'OFF'}</button>
             <span className="bg-amber-500/20 border border-amber-400/50 text-amber-300 px-2.5 py-1 rounded-full text-xs font-bold">💰 {save.gp}</span>
-            <button onClick={() => updateSave({ ...save, gp: save.gp + 1500 })} className="text-[10px] bg-slate-800 px-2 py-1 rounded text-slate-300">+1500</button>
+            {isOwner && (
+              <button onClick={() => updateSave({ ...save, gp: save.gp + 1500 })} className="text-[10px] bg-amber-500 text-slate-950 px-2 py-1 rounded font-black">+1500</button>
+            )}
           </div>
         </div>
       )}
@@ -665,6 +751,38 @@ function App() {
             <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">🎁 パック開封</button>
             <button onClick={() => setScreen('DECK')} className="py-4 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow">🃏 デッキ構築</button>
           </div>
+
+          {/* ギフトコード受け取り (全員表示) */}
+          <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+            <div className="text-xs font-bold text-slate-300">🎁 ギフトコード入力（GP受取）</div>
+            <div className="flex gap-2">
+              <input value={giftInput} onChange={(e) => setGiftInput(e.target.value)} placeholder="GCG-1500-XXXX-XX" className="flex-1 bg-slate-950 border border-slate-700 px-3 py-2 rounded-lg text-xs uppercase font-bold" />
+              <button onClick={redeemGiftCode} className="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-black text-xs">受取</button>
+            </div>
+          </div>
+
+          {/* オーナー専用パネル (自分の端末のみ) */}
+          {isOwner && (
+            <div className="bg-slate-900 p-4 rounded-xl border-2 border-amber-500/60 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-amber-400">👑 オーナー管理：GP配布コード発行</span>
+                <button onClick={disableOwner} className="text-[10px] text-slate-400 underline">解除</button>
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {[500, 1500, 3000, 5000].map((amt) => (
+                  <button key={amt} onClick={() => { setIssuedCode(generateGiftCode(amt)); playSE('click'); }} className="py-2 bg-slate-800 hover:bg-amber-500 hover:text-slate-950 rounded-lg text-xs font-bold">
+                    +{amt}
+                  </button>
+                ))}
+              </div>
+              {issuedCode && (
+                <div className="bg-slate-950 p-3 rounded-lg border border-amber-400/50 text-center space-y-2">
+                  <div className="text-sm font-black tracking-wider text-amber-300 select-all">{issuedCode}</div>
+                  <button onClick={() => { navigator.clipboard?.writeText(issuedCode); showToast('配布コードをコピーしました！'); }} className="bg-sky-600 px-4 py-1.5 rounded-lg text-xs font-bold">📋 コードをコピーして送る</button>
+                </div>
+              )}
+            </div>
+          )}
 
           {save.customDecks.length > 0 && (
             <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2">
@@ -883,6 +1001,20 @@ function App() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* オーナーPIN入力モーダル */}
+      {showPinModal && (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-6">
+          <div className="bg-slate-900 border border-amber-400 p-5 rounded-2xl max-w-xs w-full space-y-3 text-center">
+            <div className="text-sm font-black text-amber-400">👑 OWNER ACCESS</div>
+            <input type="password" inputMode="numeric" maxLength={4} value={pinInput} onChange={(e) => setPinInput(e.target.value)} placeholder="4桁PIN" className="w-full bg-slate-950 border border-slate-700 p-3 rounded-xl text-center text-xl tracking-[0.5em] font-black" />
+            <div className="flex gap-2">
+              <button onClick={() => setShowPinModal(false)} className="flex-1 py-2.5 bg-slate-800 rounded-xl text-xs font-bold">閉じる</button>
+              <button onClick={submitPin} className="flex-1 py-2.5 bg-amber-500 text-slate-950 rounded-xl text-xs font-black">認証</button>
+            </div>
           </div>
         </div>
       )}
