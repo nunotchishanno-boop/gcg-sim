@@ -468,6 +468,8 @@ function App() {
   const [selectedAttacker, setSelectedAttacker] = useState(null);
   const [pendingTargetAction, setPendingTargetAction] = useState(null);
   const [inspectCard, setInspectCard] = useState(null);
+  const [showManual, setShowManual] = useState(false);
+  const [manualTab, setManualTab] = useState('BASIC');
   const [toast, setToast] = useState('');
   const [speechText, setSpeechText] = useState('');
   const [hitUids, setHitUids] = useState([]);
@@ -989,11 +991,12 @@ function App() {
           </div>
           <button onClick={startCpuBattle} className="w-full py-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 font-black text-lg shadow-lg">⚔️ CPU対戦スタート</button>
           <button onClick={() => { ensureFirebase(); setScreen('LOBBY'); }} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold">🌐 オンライン対戦・待機所 ({waitingList.length}人待機中)</button>
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-4 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow">
-              🎁 パック開封 {(save.bonusTickets || 0) > 0 && <span className="ml-1 px-1.5 py-0.5 rounded bg-slate-950 text-amber-300 text-[10px]">👑{save.bonusTickets}</span>}
+          <div className="grid grid-cols-3 gap-2">
+            <button onClick={() => { setPackCards([]); setFlippedIdx({}); setScreen('PACK'); }} className="py-3.5 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 font-bold text-slate-950 shadow text-xs">
+              🎁 パック {(save.bonusTickets || 0) > 0 && <span className="ml-0.5 px-1 py-0.5 rounded bg-slate-950 text-amber-300 text-[9px]">👑{save.bonusTickets}</span>}
             </button>
-            <button onClick={() => setScreen('DECK')} className="py-4 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow">🃏 デッキ構築</button>
+            <button onClick={() => setScreen('DECK')} className="py-3.5 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 font-bold shadow text-xs">🃏 デッキ</button>
+            <button onClick={() => { playSE('click'); setManualTab('BASIC'); setShowManual(true); }} className="py-3.5 rounded-xl bg-gradient-to-br from-slate-700 to-slate-800 border border-sky-400/50 font-bold shadow text-xs text-sky-200">📖 説明書</button>
           </div>
           <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
             <div className="text-xs font-bold text-slate-300">🎁 ギフトコード / ボーナスチケット入力</div>
@@ -1149,7 +1152,16 @@ function App() {
           <div className={`flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-rose-500/40 ${zoneHit === 'TOP' ? 'anim-zone-hit border-red-500' : ''}`}>
             <span className="text-xs font-bold text-rose-400">ENEMY</span>
             <div className="flex gap-2.5 text-xs font-black"><span>🛡️ {game[oppKey].shields}</span><span>Lv.{game[oppKey].lv}</span><span>⚡ {game[oppKey].res}/{game[oppKey].maxRes}</span></div>
-            <button onClick={toggleBgm} className="text-[10px] bg-slate-800 px-1.5 py-1 rounded">{bgmOn ? '🎵' : '🔇'}</button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => { playSE('click'); setManualTab('BATTLE'); setShowManual(true); }}
+                className="text-[10px] bg-slate-800 border border-sky-400/50 text-sky-200 px-1.5 py-1 rounded font-bold"
+                aria-label="説明書を開く"
+              >
+                📖
+              </button>
+              <button onClick={toggleBgm} className="text-[10px] bg-slate-800 px-1.5 py-1 rounded">{bgmOn ? '🎵' : '🔇'}</button>
+            </div>
           </div>
 
           {selectedAttacker !== null && (
@@ -1322,6 +1334,73 @@ function App() {
             <div className="space-y-2">
               {pendingBlock.blockers.map(({ u, i }) => <button key={u.uid} onClick={() => resolveBlock(i)} className="w-full py-2.5 bg-sky-600 rounded-xl font-bold text-xs">🛡️ {u.name} でブロック</button>)}
               <button onClick={() => resolveBlock(null)} className="w-full py-2.5 bg-slate-800 rounded-xl font-bold text-xs">受け入れる</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 説明書（ルールブック）モーダル */}
+      {showManual && (
+        <div onClick={() => setShowManual(false)} className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+          <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border-2 border-sky-400 rounded-2xl max-w-md w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-4 py-3 bg-slate-950 border-b border-slate-800">
+              <div className="font-black text-sm text-sky-300">📖 GCG SIMULATOR 説明書</div>
+              <button onClick={() => setShowManual(false)} className="text-xs bg-slate-800 px-2.5 py-1 rounded-lg font-bold">閉じる</button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 p-2.5 bg-slate-950/60 border-b border-slate-800 text-[11px] font-black">
+              <button onClick={() => setManualTab('BASIC')} className={`py-1.5 rounded-lg ${manualTab === 'BASIC' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>基本・構築</button>
+              <button onClick={() => setManualTab('BATTLE')} className={`py-1.5 rounded-lg ${manualTab === 'BATTLE' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>進化・捕獲</button>
+              <button onClick={() => setManualTab('OWNER')} className={`py-1.5 rounded-lg ${manualTab === 'OWNER' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>操作・限定</button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-3 text-xs leading-relaxed text-slate-200">
+              {manualTab === 'BASIC' && (
+                <>
+                  <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
+                    <div className="font-black text-amber-300">デッキ構築ルール</div>
+                    <p>・50枚構築（同名カードは最大4枚まで）</p>
+                    <p>・<strong>ガンダム系とポケモン系の混成は禁止</strong>です。</p>
+                  </div>
+                  <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
+                    <div className="font-black text-sky-300">ターン進行と勝利条件</div>
+                    <p>・初期シールド6枚（ベースがあればベース優先で被弾）。</p>
+                    <p>・毎ターン Lv / 最大リソースが +1（最大10）され、1ドロー＆全機アンタップ。</p>
+                    <p>・シールド0枚の状態でダイレクトアタックを通すと勝利。</p>
+                  </div>
+                </>
+              )}
+
+              {manualTab === 'BATTLE' && (
+                <>
+                  <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
+                    <div className="font-black text-emerald-300">ポケモン進化＆エネ付与</div>
+                    <p>・自軍ポケモンを選択し <strong>⚡ エネ付与(1C)</strong> でエネルギーを蓄積。</p>
+                    <p>・<strong>✨進化</strong> マーク付きはエネ2で1進化、エネ5で2進化（イラストも自動切替）。</p>
+                    <p>・進化できないポケモンはエネ付与ごとに <strong>AP +0.5</strong>。</p>
+                  </div>
+                  <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
+                    <div className="font-black text-amber-300">リンク＆ボール捕獲</div>
+                    <p>・パイロット搭乗時、対象と合致すると <strong>LINK</strong>（待機解除・即行動）。サトシ系は全ポケモン対象。</p>
+                    <p>・ボール系コマンドで撃破した敵は空き枠（最大5体）へ捕獲配備。</p>
+                  </div>
+                </>
+              )}
+
+              {manualTab === 'OWNER' && (
+                <>
+                  <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
+                    <div className="font-black text-sky-300">操作のコツ</div>
+                    <p>・ガチャ／デッキ構築／対戦中のカードは <strong>長押し（約0.45秒）</strong> で拡大アート・ステータス・効果・リンク対象を確認できます。</p>
+                    <p>・カード画像は <code>public/cards/</code> から自動読込（未配置はSVG）。</p>
+                  </div>
+                  <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
+                    <div className="font-black text-amber-300">オーナーボーナス</div>
+                    <p>・ロゴ5回タップ＋PIN（1991）でオーナー管理を開放。</p>
+                    <p>・GPギフトコードや <strong>GCG-BONUS-...</strong> チケットを発行し、1枚入りの特別パックを配布できます。</p>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
