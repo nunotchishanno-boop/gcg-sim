@@ -1,298 +1,105 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
-const PALETTE = {
-  BLUE: { main: '#38bdf8', dark: '#0c4a6e', glow: '#7dd3fc', accent: '#f59e0b' },
-  GREEN: { main: '#34d399', dark: '#064e3b', glow: '#6ee7b7', accent: '#38bdf8' },
-  WHITE: { main: '#f8fafc', dark: '#1e293b', glow: '#e2e8f0', accent: '#fbbf24' },
-  RED: { main: '#fb7185', dark: '#881337', glow: '#fda4af', accent: '#f43f5e' },
+const COLOR_MAP = {
+  BLUE: { bg: '#0f2942', accent: '#38bdf8', glow: 'rgba(56,189,248,0.45)' },
+  GREEN: { bg: '#0d3326', accent: '#34d399', glow: 'rgba(52,211,153,0.45)' },
+  WHITE: { bg: '#1e293b', accent: '#f8fafc', glow: 'rgba(248,250,252,0.4)' },
+  RED: { bg: '#3b111c', accent: '#fb7185', glow: 'rgba(251,113,133,0.45)' },
 };
 
-const EXTS = ['jpg', 'jpeg', 'png'];
+const EXT_CANDIDATES = ['png', 'webp', 'jpg', 'jpeg'];
 
-export default function CardArt({ id = '', art = 'gundam', color = 'BLUE' }) {
-  const [extIdx, setExtIdx] = useState(0);
-  const p = PALETTE[color] || PALETTE.BLUE;
-  const uid = `bg-${id || art}-${color}`;
+function FallbackSvg({ id, art, color }) {
+  const palette = COLOR_MAP[color] || COLOR_MAP.BLUE;
 
-  // .jpg -> .jpeg -> .png の順で自動読み込み
-  if (id && extIdx < EXTS.length) {
+  if (art === 'pilot') {
     return (
-      <div className="w-full h-full rounded bg-slate-950 overflow-hidden relative">
-        <img
-          src={`/cards/${id}.${EXTS[extIdx]}`}
-          alt={id}
-          onError={() => setExtIdx((i) => i + 1)}
-          className="w-full h-full object-cover"
-        />
+      <svg viewBox="0 0 120 100" className="w-full h-full">
+        <rect width="120" height="100" fill={palette.bg} />
+        <circle cx="60" cy="38" r="18" fill={palette.accent} opacity="0.9" />
+        <path d="M24 96 C26 68, 94 68, 96 96 Z" fill={palette.accent} opacity="0.7" />
+        <text x="60" y="92" textAnchor="middle" fill="#fff" fontSize="10" fontWeight="bold">
+          {String(id || 'PILOT').toUpperCase()}
+        </text>
+      </svg>
+    );
+  }
+
+  if (art === 'base') {
+    return (
+      <svg viewBox="0 0 120 100" className="w-full h-full">
+        <rect width="120" height="100" fill={palette.bg} />
+        <polygon points="60,16 102,52 88,84 32,84 18,52" fill={palette.accent} opacity="0.35" stroke={palette.accent} strokeWidth="2.5" />
+        <rect x="44" y="42" width="32" height="22" rx="3" fill="#e2e8f0" opacity="0.85" />
+      </svg>
+    );
+  }
+
+  if (art === 'cmd') {
+    return (
+      <svg viewBox="0 0 120 100" className="w-full h-full">
+        <rect width="120" height="100" fill={palette.bg} />
+        <circle cx="60" cy="50" r="28" fill="none" stroke={palette.accent} strokeWidth="3" strokeDasharray="8 4" />
+        <polygon points="60,24 68,46 90,50 68,54 60,76 52,54 30,50 52,46" fill={palette.accent} />
+      </svg>
+    );
+  }
+
+  if (art === 'monoeye') {
+    return (
+      <svg viewBox="0 0 120 100" className="w-full h-full">
+        <rect width="120" height="100" fill={palette.bg} />
+        <ellipse cx="60" cy="50" rx="34" ry="22" fill="#1e293b" stroke={palette.accent} strokeWidth="2.5" />
+        <circle cx="60" cy="50" r="9" fill="#f43f5e" />
+        <circle cx="63" cy="47" r="3" fill="#fff" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 120 100" className="w-full h-full">
+      <rect width="120" height="100" fill={palette.bg} />
+      <polygon points="60,12 86,44 74,88 46,88 34,44" fill={palette.accent} opacity="0.28" stroke={palette.accent} strokeWidth="2.5" />
+      <polygon points="60,26 72,54 60,76 48,54" fill="#f8fafc" opacity="0.85" />
+    </svg>
+  );
+}
+
+export default function CardArt({ id, art = 'gundam', color = 'BLUE', className = '' }) {
+  const [extIndex, setExtIndex] = useState(0);
+  const [useFallback, setUseFallback] = useState(!id);
+
+  useEffect(() => {
+    setExtIndex(0);
+    setUseFallback(!id);
+  }, [id]);
+
+  const handleError = () => {
+    if (extIndex + 1 < EXT_CANDIDATES.length) {
+      setExtIndex((prev) => prev + 1);
+    } else {
+      setUseFallback(true);
+    }
+  };
+
+  if (useFallback || !id) {
+    return (
+      <div className={`w-full h-full ${className}`}>
+        <FallbackSvg id={id} art={art} color={color} />
       </div>
     );
   }
 
-  // 画像がない場合のSVGフォールバック
-  const renderIllustration = () => {
-    switch (id) {
-      case 'wing':
-        return (
-          <g>
-            <path d="M50 32 Q22 0 2 12 Q14 26 22 36 Q10 44 4 56 Q24 46 42 36 Z" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.8" opacity="0.95" />
-            <path d="M50 32 Q78 0 98 12 Q86 26 78 36 Q90 44 96 56 Q76 46 58 36 Z" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.8" opacity="0.95" />
-            <path d="M30 38 Q16 20 8 36 L18 42 Z" fill="#e2e8f0" opacity="0.7" />
-            <path d="M70 38 Q84 20 92 36 L82 42 Z" fill="#e2e8f0" opacity="0.7" />
-            <line x1="50" y1="36" x2="16" y2="52" stroke="#475569" strokeWidth="3" />
-            <line x1="50" y1="36" x2="84" y2="52" stroke="#475569" strokeWidth="3" />
-            <line x1="16" y1="52" x2="4" y2="58" stroke="#38bdf8" strokeWidth="2" />
-            <line x1="84" y1="52" x2="96" y2="58" stroke="#38bdf8" strokeWidth="2" />
-            <polygon points="42,16 58,16 55,32 45,32" fill="#2563eb" />
-            <path d="M50 20 L32 8 L42 20 L50 24 L58 20 L68 8 Z" fill="#fbbf24" stroke="#f8fafc" strokeWidth="0.8" />
-            <circle cx="50" cy="24" r="3" fill="#34d399" />
-            <rect x="42" y="32" width="16" height="12" rx="1" fill="#ef4444" />
-            <circle cx="50" cy="38" r="2.5" fill="#34d399" />
-          </g>
-        );
-      case 'rx78':
-        return (
-          <g>
-            <path d="M72 48 Q88 12 92 2" stroke="#f43f5e" strokeWidth="4" strokeLinecap="round" opacity="0.85" />
-            <path d="M72 48 Q88 12 92 2" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" />
-            <polygon points="12,24 24,18 32,26 26,46 16,42" fill="#ef4444" stroke="#f8fafc" strokeWidth="1.5" />
-            <polygon points="18,24 24,20 28,24 24,30" fill="#fbbf24" />
-            <polygon points="36,54 42,32 58,32 64,54" fill="#2563eb" />
-            <rect x="45" y="42" width="10" height="8" fill="#ef4444" />
-            <rect x="42" y="34" width="6" height="4" fill="#fbbf24" />
-            <rect x="52" y="34" width="6" height="4" fill="#fbbf24" />
-            <polygon points="41,18 59,18 56,32 44,32" fill="#f8fafc" />
-            <path d="M50 21 L26 8 L38 21 L50 25 L62 21 L74 8 Z" fill="#fbbf24" stroke="#f8fafc" strokeWidth="0.8" />
-            <polygon points="50,15 53,21 50,25 47,21" fill="#ef4444" />
-            <rect x="44" y="24" width="4.5" height="2" fill="#34d399" />
-            <rect x="51.5" y="24" width="4.5" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'nu':
-        return (
-          <g>
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <g key={i} transform={`rotate(-12 ${14 + i * 5} 18)`}>
-                <rect x={12 + i * 5} y={4 + i * 2} width="4" height="28" rx="1" fill="#f8fafc" stroke="#0f172a" strokeWidth="0.8" />
-                <rect x={13 + i * 5} y={12 + i * 2} width="2" height="12" fill="#2563eb" />
-              </g>
-            ))}
-            <polygon points="36,56 42,30 58,30 64,56" fill="#0f172a" stroke="#f8fafc" strokeWidth="1" />
-            <polygon points="41,18 59,18 56,31 44,31" fill="#f8fafc" />
-            <path d="M50 21 L28 9 L38 21 L50 25 L62 21 L72 9 Z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.8" />
-            <polygon points="50,15 53,21 50,25 47,21" fill="#ef4444" />
-            <rect x="44" y="23" width="4.5" height="2" fill="#34d399" />
-            <rect x="51.5" y="23" width="4.5" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'unicorn':
-        return (
-          <g>
-            <circle cx="50" cy="36" r="22" fill="none" stroke="#f43f5e" strokeWidth="1.5" opacity="0.3" strokeDasharray="3,3" />
-            <polygon points="34,56 40,32 60,32 66,56" fill="#f8fafc" stroke="#f43f5e" strokeWidth="1.5" />
-            <line x1="42" y1="36" x2="58" y2="36" stroke="#f43f5e" strokeWidth="2.5" />
-            <line x1="45" y1="44" x2="55" y2="44" stroke="#f43f5e" strokeWidth="2.5" />
-            <polygon points="41,17 59,17 56,32 44,32" fill="#f8fafc" stroke="#f43f5e" strokeWidth="1" />
-            <path d="M50 21 L22 5 L36 21 L50 26 L64 21 L78 5 Z" fill="#fbbf24" stroke="#f43f5e" strokeWidth="0.6" />
-            <rect x="44" y="23" width="4.5" height="2" fill="#34d399" />
-            <rect x="51.5" y="23" width="4.5" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'banshee':
-        return (
-          <g>
-            <polygon points="20,12 36,4 50,18 64,4 80,12 50,30" fill="#b45309" stroke="#fbbf24" strokeWidth="1" />
-            <polygon points="34,56 40,32 60,32 66,56" fill="#0f172a" stroke="#fbbf24" strokeWidth="1.5" />
-            <line x1="42" y1="36" x2="58" y2="36" stroke="#fbbf24" strokeWidth="2.5" />
-            <polygon points="41,17 59,17 56,32 44,32" fill="#0f172a" stroke="#fbbf24" strokeWidth="1" />
-            <path d="M50 21 L18 4 L34 21 L50 26 L66 21 L82 4 Z" fill="#fbbf24" stroke="#d97706" strokeWidth="0.8" />
-            <rect x="44" y="23" width="4.5" height="2" fill="#34d399" />
-            <rect x="51.5" y="23" width="4.5" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'sfreedom':
-      case 'freedom':
-        return (
-          <g>
-            <path d="M50 34 L4 4 L14 26 L2 38 L22 44 L50 36 Z" fill="#1d4ed8" stroke={id === 'sfreedom' ? '#fbbf24' : '#38bdf8'} strokeWidth="1.2" />
-            <path d="M50 34 L96 4 L86 26 L98 38 L78 44 L50 36 Z" fill="#1d4ed8" stroke={id === 'sfreedom' ? '#fbbf24' : '#38bdf8'} strokeWidth="1.2" />
-            <polygon points="38,56 42,32 58,32 62,56" fill="#1e40af" stroke={id === 'sfreedom' ? '#fbbf24' : '#e2e8f0'} strokeWidth="1.2" />
-            <polygon points="43,18 57,18 55,32 45,32" fill="#f8fafc" />
-            <path d="M50 21 L26 10 L38 21 L50 25 L62 21 L74 10 Z" fill={id === 'sfreedom' ? '#fbbf24' : '#f8fafc'} stroke="#cbd5e1" strokeWidth="0.8" />
-            <rect x="45" y="24" width="4" height="2" fill="#34d399" />
-            <rect x="51" y="24" width="4" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'oo':
-      case 'exia':
-        return (
-          <g>
-            <circle cx="20" cy="26" r="12" fill="none" stroke="#34d399" strokeWidth="1.5" opacity="0.6" strokeDasharray="3,3" />
-            <circle cx="80" cy="26" r="12" fill="none" stroke="#34d399" strokeWidth="1.5" opacity="0.6" strokeDasharray="3,3" />
-            <polygon points="14,24 26,16 28,34" fill="#f8fafc" stroke="#34d399" strokeWidth="1.5" />
-            <polygon points="86,24 74,16 72,34" fill="#f8fafc" stroke="#34d399" strokeWidth="1.5" />
-            <polygon points="38,56 42,32 58,32 62,56" fill="#1d4ed8" />
-            <circle cx="50" cy="40" r="4" fill="#34d399" stroke="#f8fafc" strokeWidth="1" />
-            <polygon points="42,18 58,18 55,32 45,32" fill="#f8fafc" />
-            <path d="M50 21 L28 9 L40 21 L50 25 L60 21 L72 9 Z" fill="#fbbf24" stroke="#f8fafc" strokeWidth="0.8" />
-            <rect x="45" y="24" width="4" height="2" fill="#34d399" />
-            <rect x="51" y="24" width="4" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'barbatos':
-        return (
-          <g>
-            <path d="M16 24 Q36 24 44 26" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
-            <path d="M84 24 Q64 24 56 26" stroke="#ef4444" strokeWidth="3" strokeLinecap="round" opacity="0.9" />
-            <polygon points="34,56 40,34 60,34 66,56" fill="#f8fafc" stroke="#334155" strokeWidth="1.5" />
-            <polygon points="46,38 54,38 50,48" fill="#ef4444" />
-            <polygon points="41,18 59,18 56,33 44,33" fill="#f8fafc" />
-            <path d="M50 22 L14 4 L34 21 L50 27 L66 21 L86 4 Z" fill="#fbbf24" stroke="#d97706" strokeWidth="0.8" />
-            <polygon points="44,25 49,26 45,28" fill="#ef4444" />
-            <polygon points="56,25 51,26 55,28" fill="#ef4444" />
-          </g>
-        );
-      case 'sazabi':
-      case 'sinanju':
-      case 'char_zaku':
-        return (
-          <g>
-            <polygon points="14,24 28,14 34,32" fill="#9f1239" stroke="#fb7185" strokeWidth="1.2" />
-            <polygon points="86,24 72,14 66,32" fill="#9f1239" stroke="#fb7185" strokeWidth="1.2" />
-            <polygon points="24,56 32,32 68,32 76,56" fill="#be123c" stroke="#fb7185" strokeWidth="1.5" />
-            <path d="M34 28 Q50 8 66 28 L60 36 L40 36 Z" fill="#e11d48" />
-            <path d="M50 18 L54 2 L46 18 Z" fill="#fbbf24" />
-            <rect x="36" y="24" width="28" height="6" rx="3" fill="#020617" />
-            <circle cx="50" cy="27" r="3.2" fill={id === 'char_zaku' ? '#f472b6' : '#34d399'} />
-          </g>
-        );
-      case 'turnx':
-      case 'turna':
-        return (
-          <g>
-            <path d="M50 32 Q20 2 2 20 Q16 44 50 38 Q84 44 98 20 Q80 2 50 32 Z" fill="url(#butterflyWing)" opacity="0.6" />
-            <defs>
-              <linearGradient id="butterflyWing" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#34d399" />
-                <stop offset="50%" stopColor="#38bdf8" />
-                <stop offset="100%" stopColor="#f472b6" />
-              </linearGradient>
-            </defs>
-            <polygon points="36,56 42,30 58,30 64,56" fill={id === 'turnx' ? '#6ee7b7' : '#f8fafc'} stroke="#1e293b" strokeWidth="1" />
-            {id === 'turnx' ? (
-              <path d="M42 34 L58 48 M58 34 L42 48" stroke="#ef4444" strokeWidth="3" />
-            ) : (
-              <path d="M30 26 Q50 20 70 26" fill="none" stroke="#f8fafc" strokeWidth="4" strokeLinecap="round" />
-            )}
-            <circle cx="50" cy="22" r="7" fill={id === 'turnx' ? '#34d399' : '#cbd5e1'} />
-          </g>
-        );
-      case 'bigzam':
-        return (
-          <g>
-            {[10, 26, 42, 58, 74, 90].map((x) => (
-              <line key={x} x1="50" y1="32" x2={x} y2="54" stroke="#fef08a" strokeWidth="2" opacity="0.7" />
-            ))}
-            <ellipse cx="50" cy="32" rx="28" ry="18" fill="#14532d" stroke="#86efac" strokeWidth="2" />
-            <rect x="42" y="30" width="16" height="5" rx="1.5" fill="#facc15" />
-            <circle cx="50" cy="22" r="4" fill="#34d399" />
-          </g>
-        );
-      case 'epyon':
-      case 'destiny':
-        return (
-          <g>
-            <path d="M50 34 L4 8 L18 44 L50 38 L82 44 L96 8 Z" fill={id === 'epyon' ? '#881337' : '#e11d48'} opacity="0.85" />
-            <polygon points="36,56 42,30 58,30 64,56" fill={id === 'epyon' ? '#581c87' : '#f8fafc'} stroke="#e2e8f0" strokeWidth="1" />
-            <path d="M50 21 L26 9 L40 22 L50 26 L60 22 L74 9 Z" fill="#fbbf24" stroke="#d97706" strokeWidth="0.8" />
-            <rect x="45" y="24" width="4" height="2" fill="#34d399" />
-            <rect x="51" y="24" width="4" height="2" fill="#34d399" />
-          </g>
-        );
-      case 'kshatriya':
-        return (
-          <g>
-            <path d="M50 28 L14 6 L22 34 L42 32 Z" fill="#14532d" stroke="#86efac" strokeWidth="1" />
-            <path d="M50 28 L86 6 L78 34 L58 32 Z" fill="#14532d" stroke="#86efac" strokeWidth="1" />
-            <path d="M50 28 L24 44 L38 52 L46 42 Z" fill="#14532d" stroke="#86efac" strokeWidth="1" />
-            <path d="M50 28 L76 44 L62 52 L54 42 Z" fill="#14532d" stroke="#86efac" strokeWidth="1" />
-            <circle cx="50" cy="24" r="5" fill="#f43f5e" />
-          </g>
-        );
-      case 'kowloon':
-        return (
-          <g>
-            <circle cx="50" cy="34" r="14" fill="#fbbf24" opacity="0.35" />
-            <polygon points="32,56 36,30 64,30 68,56" fill="#7f1d1d" stroke="#fbbf24" strokeWidth="1.2" />
-            <line x1="32" y1="36" x2="16" y2="30" stroke="#fbbf24" strokeWidth="3" />
-            <line x1="68" y1="36" x2="84" y2="30" stroke="#fbbf24" strokeWidth="3" />
-            <circle cx="16" cy="30" r="3.5" fill="#fef08a" />
-            <circle cx="84" cy="30" r="3.5" fill="#fef08a" />
-            <path d="M50 21 L32 10 L42 22 L50 26 L58 22 L68 10 Z" fill="#fbbf24" />
-          </g>
-        );
-      default:
-        if (art === 'pilot') {
-          return (
-            <g>
-              <circle cx="50" cy="22" r="14" fill="#0f172a" stroke={p.main} strokeWidth="2.5" />
-              <path d="M38 21 Q50 16 62 21 L60 28 Q50 31 40 28 Z" fill={p.glow} opacity="0.9" />
-              <circle cx="50" cy="22" r="1.5" fill="#34d399" />
-              <path d="M24 56 Q50 36 76 56 Z" fill={p.dark} stroke={p.main} strokeWidth="1.5" />
-            </g>
-          );
-        }
-        if (art === 'cmd') {
-          return (
-            <g>
-              <polygon points="16,48 50,8 84,48" fill="none" stroke={p.main} strokeWidth="2.5" />
-              <polygon points="28,42 50,16 72,42" fill={p.main} opacity="0.3" />
-              <circle cx="50" cy="32" r="6" fill={p.glow} />
-            </g>
-          );
-        }
-        if (art === 'monoeye') {
-          return (
-            <g>
-              <polygon points="30,56 36,30 64,30 70,56" fill={p.dark} stroke={p.main} strokeWidth="1.5" />
-              <path d="M36 26 Q50 10 64 26 L61 34 L39 34 Z" fill={p.main} opacity="0.85" />
-              <rect x="38" y="22" width="24" height="6" rx="3" fill="#020617" />
-              <circle cx="50" cy="25" r="3" fill="#f43f5e" />
-            </g>
-          );
-        }
-        if (art === 'base') {
-          return (
-            <g>
-              <polygon points="12,44 32,22 68,22 88,44 76,50 24,50" fill="#e2e8f0" stroke={p.main} strokeWidth="2" />
-              <rect x="42" y="12" width="16" height="10" fill={p.main} />
-            </g>
-          );
-        }
-        return (
-          <g>
-            <polygon points="34,56 40,32 60,32 66,56" fill={p.dark} stroke={p.main} strokeWidth="1.5" />
-            <polygon points="41,18 59,18 56,32 44,32" fill="#f8fafc" />
-            <path d="M50 22 L28 11 L40 22 L50 26 L60 22 L72 11 Z" fill="#fbbf24" />
-            <rect x="44" y="25" width="12" height="3" rx="1" fill={p.glow} />
-          </g>
-        );
-    }
-  };
+  const ext = EXT_CANDIDATES[extIndex];
+  const src = `/images/${id}.${ext}`;
 
   return (
-    <div className="w-full h-full rounded bg-slate-950 overflow-hidden relative">
-      <svg viewBox="0 0 100 60" className="w-full h-full">
-        <defs>
-          <radialGradient id={uid} cx="50%" cy="40%" r="70%">
-            <stop offset="0%" stopColor={p.main} stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#020617" stopOpacity="1" />
-          </radialGradient>
-        </defs>
-        <rect width="100" height="60" fill={`url(#${uid})`} />
-        <line x1="0" y1="50" x2="100" y2="50" stroke={p.main} strokeWidth="0.5" opacity="0.25" />
-        <line x1="50" y1="0" x2="50" y2="60" stroke={p.main} strokeWidth="0.5" opacity="0.15" />
-        {renderIllustration()}
-      </svg>
-    </div>
+    <img
+      src={src}
+      alt={id}
+      loading="lazy"
+      onError={handleError}
+      className={`w-full h-full object-cover select-none ${className}`}
+    />
   );
 }
