@@ -95,12 +95,10 @@ export const CARDS = {
   // =========================================================
   // 第2弾：ポケモン系（franchise: 'POKEMON'）
   // =========================================================
-  // --- LR ---
   pk_mewtwo: { id: 'pk_mewtwo', franchise: 'POKEMON', name: 'ミュウツー', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 9, art: 'gundam', kw: ['先制'], effect: 'aoe2', text: '【配備時】敵全体2ダメ。最強のエスパー。' },
   pk_satoshi: { id: 'pk_satoshi', franchise: 'POKEMON', name: 'サトシ', type: 'PILOT', color: 'RED', rarity: 'LR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], linkAllPokemon: true, effect: 'none', text: 'AP+3/HP+3。【リンク: 全ポケモン】即行動！' },
   pk_masterball: { id: 'pk_masterball', franchise: 'POKEMON', name: 'マスターボール', type: 'CMD', color: 'WHITE', rarity: 'LR', lv: 7, cost: 7, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ballAll3', text: '敵全体3ダメ。撃破した敵を全て自分の場に出す。' },
 
-  // --- SR ---
   pk_magikarp: {
     id: 'pk_magikarp', franchise: 'POKEMON', name: 'コイキング', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 1, cost: 1, ap: 0, hp: 2, art: 'monoeye', kw: [], effect: 'none',
     evo: { at: 2, name: 'ギャラドス', ap: 9, hp: 9, kw: ['先制'] },
@@ -119,7 +117,6 @@ export const CARDS = {
   pk_moltres: { id: 'pk_moltres', franchise: 'POKEMON', name: 'ファイヤー', type: 'UNIT', color: 'RED', rarity: 'SR', lv: 6, cost: 5, ap: 9, hp: 7, art: 'gundam', kw: ['先制'], effect: 'atkBuff2', text: '【攻撃時】AP+2。炎の鳥。' },
   pk_hyperball: { id: 'pk_hyperball', franchise: 'POKEMON', name: 'ハイパーボール', type: 'CMD', color: 'RED', rarity: 'SR', lv: 3, cost: 4, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ball3', text: '敵1体に3ダメ。撃破したら自分の場に出す。' },
 
-  // --- R ---
   pk_eevee: {
     id: 'pk_eevee', franchise: 'POKEMON', name: 'イーブイ', type: 'UNIT', color: 'WHITE', rarity: 'R', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none',
     evo: { at: 2, name: 'シャワーズ', ap: 6, hp: 8, kw: ['ブロッカー'] },
@@ -145,7 +142,6 @@ export const CARDS = {
   pk_red: { id: 'pk_red', franchise: 'POKEMON', name: 'レッド', type: 'PILOT', color: 'RED', rarity: 'R', lv: 1, cost: 1, ap: 4, hp: 1, art: 'pilot', kw: [], linkUnits: ['pk_charmander'], effect: 'none', text: 'AP+4/HP+1。【リンク: ヒトカゲ系】即行動！' },
   pk_blue: { id: 'pk_blue', franchise: 'POKEMON', name: 'ブルー', type: 'PILOT', color: 'BLUE', rarity: 'R', lv: 1, cost: 1, ap: 3, hp: 2, art: 'pilot', kw: [], linkUnits: ['pk_squirtle'], effect: 'none', text: 'AP+3/HP+2。【リンク: ゼニガメ系】即行動！' },
 
-  // --- N (C) ---
   pk_bulbasaur: {
     id: 'pk_bulbasaur', franchise: 'POKEMON', name: 'フシギダネ', type: 'UNIT', color: 'GREEN', rarity: 'C', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none',
     evo: { at: 2, name: 'フシギソウ', ap: 5, hp: 6, kw: [], next: { at: 5, name: 'フシギバナ', ap: 8, hp: 10, kw: ['ブロッカー'] } },
@@ -193,9 +189,25 @@ export const CARDS = {
   },
   pk_monsterball: { id: 'pk_monsterball', franchise: 'POKEMON', name: 'モンスターボール', type: 'CMD', color: 'WHITE', rarity: 'C', lv: 1, cost: 2, ap: 0, hp: 0, art: 'cmd', kw: [], effect: 'ball1', text: '敵1体に1ダメ。撃破したら自分の場に出す。' },
   pk_center: { id: 'pk_center', franchise: 'POKEMON', name: 'ポケモンセンター', type: 'BASE', color: 'WHITE', rarity: 'SR', lv: 2, cost: 2, ap: 0, hp: 6, art: 'base', kw: [], effect: 'none', text: '【配備時】1ドロー。回復の拠点。' },
+
+  // =========================================================
+  // オーナー専用ボーナスパック限定（別バージョン5枚・元ステ準拠）
+  // =========================================================
+  pk_satoshi_pikachu: { id: 'pk_satoshi_pikachu', franchise: 'POKEMON', bonusOnly: true, name: 'サトシ [SP]', type: 'PILOT', color: 'RED', rarity: 'LR', lv: 2, cost: 1, ap: 3, hp: 3, art: 'pilot', kw: [], linkAllPokemon: true, effect: 'none', text: '【ボーナス限定】AP+3/HP+3。【リンク: 全ポケモン】即行動！' },
+  pk_charizard_vs_mewtwo: { id: 'pk_charizard_vs_mewtwo', franchise: 'POKEMON', bonusOnly: true, name: 'ミュウツー [SP]', type: 'UNIT', color: 'WHITE', rarity: 'LR', lv: 7, cost: 5, ap: 10, hp: 9, art: 'gundam', kw: ['先制'], effect: 'aoe2', text: '【ボーナス限定】【配備時】敵全体2ダメ。最強のエスパー。' },
+  pk_snorlax_v2: { id: 'pk_snorlax_v2', franchise: 'POKEMON', bonusOnly: true, name: 'カビゴン [SP]', type: 'UNIT', color: 'WHITE', rarity: 'SR', lv: 5, cost: 4, ap: 6, hp: 12, art: 'monoeye', kw: ['ブロッカー'], effect: 'heal1', text: '【ボーナス限定】【配備時】シールド+1。超耐久ブロッカー。' },
+  pk_gyarados_v2: { id: 'pk_gyarados_v2', franchise: 'POKEMON', bonusOnly: true, name: 'ギャラドス [SP]', type: 'UNIT', color: 'BLUE', rarity: 'SR', lv: 1, cost: 1, ap: 0, hp: 2, art: 'monoeye', kw: [], effect: 'none', evo: { at: 2, name: 'ギャラドス', ap: 9, hp: 9, kw: ['先制'] }, text: '【ボーナス限定】エネ2個でギャラドス(AP9/HP9)へ！' },
+  pk_dragonite_v2: { id: 'pk_dragonite_v2', franchise: 'POKEMON', bonusOnly: true, name: 'カイリュー [SP]', type: 'UNIT', color: 'WHITE', rarity: 'SR', lv: 1, cost: 1, ap: 2, hp: 3, art: 'gundam', kw: [], effect: 'none', evo: { at: 2, name: 'ハクリュー', ap: 5, hp: 6, kw: ['先制'], next: { at: 5, name: 'カイリュー', ap: 10, hp: 10, kw: ['先制', 'ブロッカー'] } }, text: '【ボーナス限定】エネ2でハクリュー／エネ5でカイリュー。' },
 };
 
-// 第1弾（ガンダム）／第2弾（ポケモン）
+export const BONUS_CARD_IDS = [
+  'pk_satoshi_pikachu',
+  'pk_charizard_vs_mewtwo',
+  'pk_snorlax_v2',
+  'pk_gyarados_v2',
+  'pk_dragonite_v2',
+];
+
 export const PACKS = [
   {
     id: 'GUNDAM',
@@ -230,9 +242,8 @@ export const STARTER_DECKS = [
   { id: 'deck_pk_kanto', name: '【ポケモン】カントー御三家＆サトシ', cards: build50(['pk_bulbasaur', 'pk_charmander', 'pk_squirtle', 'pk_green', 'pk_red', 'pk_blue', 'pk_satoshi', 'pk_pikachu', 'pk_monsterball', 'pk_superball', 'pk_hyperball', 'pk_masterball', 'pk_mewtwo', 'pk_center']) },
 ];
 
-// 排出率：N(C) 80% / R 15% / SR 4% / LR 1%
 export const rollPack = (packId = 'GUNDAM') => {
-  const pool = Object.values(CARDS).filter((c) => c.franchise === packId);
+  const pool = Object.values(CARDS).filter((c) => c.franchise === packId && !c.bonusOnly);
   const nPool = pool.filter((c) => c.rarity === 'C' || c.rarity === 'N');
   const rPool = pool.filter((c) => c.rarity === 'R');
   const srPool = pool.filter((c) => c.rarity === 'SR');
@@ -250,6 +261,11 @@ export const rollPack = (packId = 'GUNDAM') => {
   return out;
 };
 
+export const rollBonusPackOne = () => {
+  const id = BONUS_CARD_IDS[Math.floor(Math.random() * BONUS_CARD_IDS.length)];
+  return [CARDS[id] || CARDS.pk_satoshi_pikachu];
+};
+
 const SAVE_KEY = 'gcg_sim_save_v1';
 
 export const loadSaveData = () => {
@@ -259,6 +275,7 @@ export const loadSaveData = () => {
       const parsed = JSON.parse(raw);
       return {
         gp: typeof parsed.gp === 'number' ? parsed.gp : 1500,
+        bonusTickets: typeof parsed.bonusTickets === 'number' ? parsed.bonusTickets : 0,
         inventory: parsed.inventory || Object.fromEntries(Object.keys(CARDS).map((k) => [k, 2])),
         customDecks: Array.isArray(parsed.customDecks) ? parsed.customDecks : [],
         usedCodes: Array.isArray(parsed.usedCodes) ? parsed.usedCodes : [],
@@ -270,6 +287,7 @@ export const loadSaveData = () => {
   } catch {}
   return {
     gp: 1500,
+    bonusTickets: 0,
     inventory: Object.fromEntries(Object.keys(CARDS).map((k) => [k, 2])),
     customDecks: [],
     usedCodes: [],
