@@ -456,8 +456,6 @@ function App() {
   const [giftInput, setGiftInput] = useState('');
   const [issuedCode, setIssuedCode] = useState('');
 
-  const [friendIdInput, setFriendIdInput] = useState('');
-  const [friendNameInput, setFriendNameInput] = useState('');
   const [incomingInvite, setIncomingInvite] = useState(null);
   const [isWaiting, setIsWaiting] = useState(false);
   const [waitingList, setWaitingList] = useState([]);
@@ -1378,7 +1376,7 @@ function App() {
                   <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
                     <div className="font-black text-emerald-300">ポケモン進化＆エネ付与</div>
                     <p>・自軍ポケモンを選択し <strong>⚡ エネ付与(1C)</strong> でエネルギーを蓄積。</p>
-                    <p>・<strong>✨進化</strong> マーク付きはエネ2で1進化、エネ5で2進化（イラストも自動切替）。</p>
+                    <p>・<strong>✨進化</strong> マーク付きはエネ3で1進化、エネ7で2進化（イラストも自動切替）。</p>
                     <p>・進化できないポケモンはエネ付与ごとに <strong>AP +0.5</strong>。</p>
                   </div>
                   <div className="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-1">
