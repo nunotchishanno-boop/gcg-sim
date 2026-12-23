@@ -607,17 +607,36 @@ function App() {
       if (damagedOpp.length) triggerUnitHit(damagedOpp);
       if (deadOpp.length) { playSE('boom'); triggerExplosions(deadOpp); }
       opp.field = opp.field.filter((u) => u.curHp > 0);
-      g.log = `${card.name} を配備（パイロットリンクで即行動可）`;
+      g.log = `${card.name} を配備（専用パイロットリンクで即行動可）`;
     } else if (card.type === 'PILOT') {
       if (me.field.length === 0) {
         me.res += card.cost; me.hand.splice(cardIdx, 0, card);
-        return showToast('リンク先の機体が場にいません！');
+        return showToast('搭乗先の機体が場にいません！');
       }
-      const target = [...me.field].reverse().find((u) => u.summonedThisTurn || u.rested) || me.field[me.field.length - 1];
-      target.curAp += card.ap; target.curHp += card.hp; target.linked = true;
-      target.summonedThisTurn = false; target.rested = false;
-      playSE('rare'); announce(`リンク成立！${card.name}、${target.name}に搭乗！`);
-      g.log = `${card.name} が ${target.name} にリンク！即攻撃可能！`;
+      const linkIds = card.linkUnits || [];
+      const linkTarget =
+        [...me.field].reverse().find((u) => linkIds.includes(u.id) && (u.summonedThisTurn || u.rested)) ||
+        [...me.field].reverse().find((u) => linkIds.includes(u.id));
+      const target =
+        linkTarget ||
+        [...me.field].reverse().find((u) => u.summonedThisTurn || u.rested) ||
+        me.field[me.field.length - 1];
+
+      target.curAp += card.ap;
+      target.curHp += card.hp;
+
+      if (linkIds.includes(target.id)) {
+        target.linked = true;
+        target.summonedThisTurn = false;
+        target.rested = false;
+        playSE('rare');
+        announce(`リンク成立！${card.name}、${target.name}に搭乗！即行動可能！`);
+        g.log = `⚡ リンク成立！${card.name} × ${target.name}（即攻撃可能！）`;
+      } else {
+        playSE('click');
+        announce(`${card.name}、${target.name}に搭乗！`);
+        g.log = `${card.name} が ${target.name} に搭乗（AP+${card.ap}/HP+${card.hp}）`;
+      }
     } else if (card.type === 'CMD') {
       playSE('beam'); triggerWeaponFx('rifle', 'up', 1); announce(`コマンド発動！${card.name}！`);
       const damagedOpp = [];
@@ -869,7 +888,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-full bg-slate-950 text-white pb-10 relative overflow-x-hidden">
+    <div className="min-h-full bg-slate-950 text-white pb-20 relative overflow-x-hidden">
       <style>{CUSTOM_CSS}</style>
 
       {zoneHit === 'TOP' && <div className="fixed top-0 inset-x-0 h-1/2 bg-gradient-to-b from-red-600/55 to-transparent pointer-events-none z-40 anim-zone-hit" />}
@@ -1183,7 +1202,7 @@ function App() {
                       isTargetable={false}
                       onClick={() => {
                         if (ready) setSelectedAttacker(selectedAttacker === idx ? null : idx);
-                        else if (isMyTurn && u.summonedThisTurn) showToast('出したターンは攻撃不可（パイロットリンクで即行動可）');
+                        else if (isMyTurn && u.summonedThisTurn) showToast('出したターンは攻撃不可（専用パイロットリンクで即行動可）');
                         else setInspectCard(u);
                       }}
                     />
@@ -1218,6 +1237,28 @@ function App() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* 画面下部固定の戻るバー（OP・BATTLE以外） */}
+      {screen !== 'OP' && screen !== 'BATTLE' && (
+        <div className="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-3 py-2">
+          <div className="max-w-md mx-auto flex gap-2">
+            <button
+              onClick={() => setScreen('HOME')}
+              className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-bold text-xs text-sky-300"
+            >
+              ← 戻る（ホーム）
+            </button>
+            {screen !== 'LOBBY' && (
+              <button
+                onClick={() => { ensureFirebase(); setScreen('LOBBY'); }}
+                className="px-4 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-500/50 font-bold text-xs text-emerald-300"
+              >
+                🌐 招待
+              </button>
+            )}
           </div>
         </div>
       )}
